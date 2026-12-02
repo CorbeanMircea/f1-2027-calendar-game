@@ -14,7 +14,7 @@ function psql(sql) {
   return execFileSync(
     "docker",
     ["exec", CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-tA", "-v", "ON_ERROR_STOP=1", "-q", "-c", sql],
-    { encoding: "utf8" }
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] } // stderr is captured (e.stderr), not printed
   ).trim();
 }
 
@@ -23,7 +23,7 @@ function psqlStdin(sql) {
   return execFileSync(
     "docker",
     ["exec", "-i", CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-tA", "-v", "ON_ERROR_STOP=1", "-q", "-f", "-"],
-    { encoding: "utf8", input: sql, maxBuffer: 256 * 1024 * 1024 }
+    { encoding: "utf8", input: sql, maxBuffer: 256 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }
   ).trim();
 }
 
