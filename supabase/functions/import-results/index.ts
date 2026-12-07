@@ -22,7 +22,8 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.100.1";
 
-const API = "https://api.jolpi.ca/ergast/f1";
+const API = Deno.env.get("JOLPICA_API_URL")?.trim() ||
+  "https://api.jolpi.ca/ergast/f1";
 const USER_AGENT = "F1FriendsLeague/1.0 (private friends prediction game)";
 
 // deno-lint-ignore no-explicit-any
@@ -40,13 +41,24 @@ function json(body: unknown, status = 200): Response {
 }
 
 async function apiGet(path: string): Promise<Row> {
-  const response = await fetch(API + path, {
-    headers: { "User-Agent": USER_AGENT, "Accept": "application/json" },
-  });
+  let response: Response;
+  try {
+    response = await fetch(API + path, {
+      headers: { "User-Agent": USER_AGENT, "Accept": "application/json" },
+    });
+  } catch {
+    // Fixed message on purpose: the low-level error text can contain the full request URL.
+    throw new Error("Results API request failed for " + path);
+  }
   if (!response.ok) {
     throw new Error("Results API returned HTTP " + response.status + " for " + path);
   }
-  const body = await response.json();
+  let body: Row;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error("Results API request failed for " + path);
+  }
   await sleep(350); // stay well below the burst limit of 4 requests per second
   return body;
 }
