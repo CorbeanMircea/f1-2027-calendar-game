@@ -7,6 +7,7 @@ const PORT = Number(process.env.MOCK_PORT || 8099);
 const MODES = [
   "good", "http500", "badjson", "drop", "empty", "utc-next-day", "wrong-date",
   "unknown-driver", "outside-lineup", "no-fastest-lap", "pitlane-sprint", "shifted-times",
+  "shifted-2027", "no-sprint-2027",
 ];
 let mode = "good";
 
@@ -76,6 +77,25 @@ function schedule() {
   return [aus, chn];
 }
 
+// 2027 (future season, sessions have no time yet): lets the time sync SET and then CHANGE session times.
+// shifted-2027: every session one hour later. no-sprint-2027: the API drops Bahrain's sprint sessions.
+function schedule2027() {
+  const shifted = mode === "shifted-2027";
+  const bahrain = {
+    round: "1", date: "2027-03-14", time: shifted ? "16:00:00Z" : "15:00:00Z",
+    Qualifying: { date: "2027-03-13", time: shifted ? "16:00:00Z" : "15:00:00Z" },
+  };
+  if (mode !== "no-sprint-2027") {
+    bahrain.Sprint = { date: "2027-03-13", time: shifted ? "12:00:00Z" : "11:00:00Z" };
+    bahrain.SprintQualifying = { date: "2027-03-12", time: shifted ? "12:30:00Z" : "11:30:00Z" };
+  }
+  const saudi = {
+    round: "2", date: "2027-03-21", time: shifted ? "18:00:00Z" : "17:00:00Z",
+    Qualifying: { date: "2027-03-20", time: shifted ? "18:00:00Z" : "17:00:00Z" },
+  };
+  return [bahrain, saudi];
+}
+
 function table(races) { return { MRData: { RaceTable: { Races: races } } }; }
 
 const server = http.createServer((req, res) => {
@@ -103,7 +123,7 @@ const server = http.createServer((req, res) => {
   const send = (body) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
 
   let m = path.match(/^\/ergast\/f1\/(\d+)\/races$/);
-  if (m) { return send(table(m[1] === "2026" ? schedule() : [])); }
+  if (m) { return send(table(m[1] === "2026" ? schedule() : m[1] === "2027" ? schedule2027() : [])); }
 
   m = path.match(/^\/ergast\/f1\/(\d+)\/(\d+)\/(results|qualifying|sprint)$/);
   if (m && m[1] === "2026" && (m[2] === "1" || m[2] === "2") && mode !== "empty") {
