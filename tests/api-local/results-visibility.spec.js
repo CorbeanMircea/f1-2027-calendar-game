@@ -22,6 +22,24 @@ async function pendingCount() {
   return res.body;
 }
 
+// Other test files enter results at the same moment, so a global baseline would be unreliable. These helpers look at this file's own
+// sessions, and check that the global count equals the number of pending results in the overview (retrying while someone else writes).
+async function pendingList() {
+  const res = await api.rpc("admin_overview", {}, admin.token);
+  expect(res.status).toBe(200);
+  return res.body.pending;
+}
+
+async function ownPending() {
+  const mine = [race, sprint];
+  return (await pendingList()).filter(function (r) { return mine.indexOf(r.session_id) !== -1; }).length;
+}
+
+async function countFollowsList() {
+  await expect.poll(async function () { return (await pendingCount()) - (await pendingList()).length; },
+    { message: "admin_pending_count equals the number of pending results in the overview" }).toBe(0);
+}
+
 async function resultsOf(session, user) {
   const res = await api.get("results", "select=id,status,version&session_id=eq." + session + "&order=version", user.token);
   expect(res.status).toBe(200);
@@ -55,14 +73,13 @@ test.afterAll(async function () {
 
 test.describe.serial("the life of a result", function () {
   let first;
-  let before;
 
   test("a pending result is invisible to members and to the admin's table view, but counts as pending work", async function () {
-    before = await pendingCount();
     first = t.enterResult(race, t.RACE_RESULT);
     expect(await resultsOf(race, watcher), "members must not see a pending result").toEqual([]);
     expect(await resultsOf(race, admin), "not even the admin sees it through the table").toEqual([]);
-    expect(await pendingCount()).toBe(before + 1);
+    expect(await ownPending(), "it is pending work").toBe(1);
+    await countFollowsList();
     const none = await api.get("scores", "select=user_id&session_id=eq." + race, watcher.token);
     expect(none.body, "and it has scored nothing").toEqual([]);
   });
@@ -72,7 +89,8 @@ test.describe.serial("the life of a result", function () {
     const seen = await resultsOf(race, watcher);
     expect(seen.length).toBe(1);
     expect(seen[0].status).toBe("approved");
-    expect(await pendingCount()).toBe(before);
+    expect(await ownPending(), "nothing of ours is pending any more").toBe(0);
+    await countFollowsList();
 
     const score = await api.get("scores", "select=points&session_id=eq." + race + "&user_id=eq." + player.id, watcher.token);
     expect(score.body[0].points, "the group can see a group-mate's score").toBe(65);
@@ -89,7 +107,8 @@ test.describe.serial("the life of a result", function () {
   test("an edit is pending work and stays invisible until approved, and the old result stays in force meanwhile", async function () {
     const edited = await api.rpc("admin_save_result_edit", { p_result_id: first, p_data: Object.assign({}, t.RACE_RESULT, { fastest_lap: t.D("pia") }) }, admin.token);
     expect(edited.status, JSON.stringify(edited.body)).toBeLessThan(300);
-    expect(await pendingCount()).toBe(before + 1);
+    expect(await ownPending(), "the edit is pending work").toBe(1);
+    await countFollowsList();
     const seen = await resultsOf(race, watcher);
     expect(seen.map(function (r) { return r.version; }), "members still see only version 1").toEqual([1]);
     const score = await api.get("scores", "select=points&session_id=eq." + race + "&user_id=eq." + player.id, watcher.token);
@@ -105,12 +124,13 @@ test.describe.serial("the life of a result", function () {
   });
 
   test("a rejected result never becomes visible and clears the pending count", async function () {
-    const count = await pendingCount();
     const second = t.enterResult(sprint, { top8: t.TOP8 });
-    expect(await pendingCount()).toBe(count + 1);
+    expect(await ownPending(), "the new result is pending work").toBe(1);
+    await countFollowsList();
     const rejected = await api.rpc("admin_reject_result", { p_result_id: second }, admin.token);
     expect(rejected.status).toBeLessThan(300);
-    expect(await pendingCount()).toBe(count);
+    expect(await ownPending(), "once rejected it is no longer pending").toBe(0);
+    await countFollowsList();
     expect(await resultsOf(sprint, watcher)).toEqual([]);
     const none = await api.get("scores", "select=user_id&session_id=eq." + sprint, watcher.token);
     expect(none.body).toEqual([]);

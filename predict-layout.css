@@ -178,8 +178,7 @@ body.pl-page .account-wrap.pl-wrap {
 /* ----- the two views of the main column ----- */
 .pl .season-card { margin: 0; }
 .pl[data-view="session"] .season-card { display: none; }
-.pl[data-view="season"] #predict-panel,
-.pl[data-view="season"] #notices-card { display: none; }
+.pl[data-view="season"] #predict-panel { display: none; }
 .pl[data-view="season"] .season-card[hidden] { display: none; }
 
 /* ----- phone and tablet: the rail is a compact bar above the form ----- */
