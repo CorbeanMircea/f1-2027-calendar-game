@@ -218,12 +218,18 @@
   function setBadge(counts) {
     var tab = document.getElementById("at-tab-check");
     if (!tab) { return; }
-    var old = tab.querySelector(".at-badge");
+    var old = tab.querySelector(".at-check-count");
     if (old) { old.remove(); }
     var n = counts.bad + counts.warn;
-    if (n === 0) { return; }
-    var badge = el("span", "at-badge" + (counts.bad === 0 ? " warn" : ""), String(n));
+    if (n === 0) {
+      tab.removeAttribute("aria-label");
+      return;
+    }
+    var badge = el("span", "at-check-count" + (counts.bad === 0 ? " warn" : ""));
+    badge.setAttribute("data-count", String(n));
+    badge.setAttribute("aria-hidden", "true");
     tab.appendChild(badge);
+    tab.setAttribute("aria-label", "Weekend check, " + n + " items need attention");
   }
 
   var MARK = { ok: "\u2713", warn: "!", bad: "\u00d7", info: "\u2022", todo: "" };
