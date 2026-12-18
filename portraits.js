@@ -18,6 +18,12 @@ window.LO_PORTRAITS = {
     "licence": "CC BY-SA 4.0",
     "url": "https://commons.wikimedia.org/wiki/File:Kimi_Antonelli_at_the_Melbourne_Walk_during_the_2026_Australian_Grand_Prix_(028A7923)_cropped.jpg"
   },
+  "bea": {
+    "src": "assets/portraits/bea.webp",
+    "author": "Liauzh",
+    "licence": "CC BY-SA 4.0",
+    "url": "https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Haas_-_Oliver_Bearman_-_Thursday.jpg"
+  },
   "bor": {
     "src": "assets/portraits/bor.webp",
     "author": "GingerTom14",
