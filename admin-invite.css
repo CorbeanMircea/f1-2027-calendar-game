@@ -1,0 +1,27 @@
+/* Lights Out: "Invite friends" tab on the Admin page (admin-invite.js). Layout only. */
+#invite-admin .ia-form { display: grid; gap: 6px; max-width: 28rem; margin: 12px 0; }
+#invite-admin .ia-label { font-weight: 600; font-size: 0.9rem; }
+#invite-admin .ia-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 2px;
+}
+#invite-admin .ia-input:focus-visible { outline: 2px solid #f5c400; outline-offset: 1px; }
+#invite-admin .ia-message:empty { display: none; }
+#invite-admin .ia-error { color: #ff6b6b; }
+#invite-admin .ia-ok { color: #6fdc8c; }
+#invite-admin .ia-result { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 12px; }
+#invite-admin .ia-result[hidden] { display: none; }
+#invite-admin .ia-qr-box { background: #ffffff; padding: 8px; flex: 0 0 auto; }
+#invite-admin .ia-qr { display: block; width: 260px; max-width: 100%; height: auto; image-rendering: pixelated; }
+#invite-admin .ia-side { flex: 1 1 18rem; min-width: 0; display: grid; gap: 8px; }
+#invite-admin .ia-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#invite-admin .ia-note { margin: 4px 0 0; }
+@media (max-width: 520px) {
+  #invite-admin .ia-qr { width: 220px; }
+}

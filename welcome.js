@@ -3,7 +3,7 @@
 //                 design a helmet, learn the rules, turn on reminders, pick the champions, make a first prediction).
 //                 It ticks the steps off by itself and disappears when everything is done (or for two weeks when the player hides it).
 //   Account page: an invite link, account.html?invite=CODE, fills in the invite code for the player (and remembers it
-//                 through sign-up and e-mail confirmation).
+//                 through sign-up and e-mail confirmation). The code is removed from the address bar once it has been read.
 // It adds to the pages and changes nothing else: no database change, and the other scripts are untouched.
 (function () {
   "use strict";
@@ -29,7 +29,16 @@
   // ---------- invite link: ?invite=CODE ----------
 
   var wanted = null;
-  try { wanted = new URLSearchParams(window.location.search).get("invite"); } catch (e) { /* ignore */ }
+  try {
+    var params = new URLSearchParams(window.location.search);
+    wanted = params.get("invite");
+    if (params.has("invite")) {
+      // The code is kept in localStorage below; take it out of the address bar so it does not stay in the history or in a shared screenshot.
+      params.delete("invite");
+      var rest = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+    }
+  } catch (e) { /* ignore */ }
   if (wanted) {
     wanted = wanted.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
     if (wanted.length >= 3) { store(INVITE_KEY, wanted); }

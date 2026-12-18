@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="admin-changes.css"> <!-- NEW (M2b) -->
   <link rel="stylesheet" href="admin-tabs.css">
   <link rel="stylesheet" href="admin-check.css">
+  <link rel="stylesheet" href="admin-invite.css">
   <link rel="stylesheet" href="access-gate.css">
 </head>
 <body>
@@ -113,6 +114,14 @@
         <p class="message" id="corrections-message" role="status" aria-live="polite"></p>
       </section>
       <!-- END NEW (M6) -->
+      <!-- NEW: invite friends (QR code for the join link) -->
+      <section id="invite-admin">
+        <h2 class="admin-section-title">Invite friends</h2>
+        <p class="placeholder">Type the group's invite code to get a QR code and a link. A friend who scans it opens the account page with the code already filled in, so they only choose an e-mail, a password and a display name. The code is not stored and not sent anywhere: it stays in this browser until you leave the page.</p>
+        <div id="invite-body"></div>
+      </section>
+      <!-- END NEW -->
+
       <h2 class="admin-section-title">Import log</h2>
       <div class="board-table-wrap">
         <table class="board-table log-table">
@@ -141,6 +150,8 @@
   <script src="admin-penalties.js"></script> <!-- NEW (M4) -->
   <script src="admin-corrections.js"></script> <!-- NEW (M6) -->
   <script src="admin-check.js"></script>
+  <script src="vendor/qrcode-generator.js"></script>
+  <script src="admin-invite.js"></script>
   <script src="admin-tabs.js"></script>
   <script src="admin-link.js"></script>
 </body>
