@@ -5,7 +5,7 @@ Live site: https://corbeanmircea.github.io/f1-2027-calendar-game/
 Last reviewed against the code: 19 Nov 2026, commit dae9122 (files, migrations and edge functions read; nothing was run).
 Owner-verified: the owner reports checking all features manually on 19 Nov 2026. There are no automated tests for
 migrations 018 to 022 and 030 to 037. Live database definitions were not re-read for this review.
-Production status updated 18 Dec 2026 (reset done 14 Dec, 2027 drivers and Bahrain times loaded): see "Data in the database".
+Production status updated 18 Dec 2026 (reset done 14 Dec, 2027 drivers and Bahrain times loaded, invite QR tab added, test accounts removed): see "Data in the database".
 The other sections describe the code as of 19 Nov 2026 plus the later changes noted in them.
 
 ## Working rules
@@ -145,7 +145,15 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
 - Predictions: predict.html, predict-tiles.js (driver tiles, lineup-aware), predict-lights.js (compact deadline lights),
   predict-ui.js, predict-shell.js (R1 shell: rail, context bar), predict-layout.css, predict-changes.css, tiles.css, season-picks.js, notices.js.
 - Leaderboard: leaderboard.html, standings.js, standings.css. Championship tab (P7, 19 Nov 2026): championship.js, championship.css and the edge function championship-standings (deployed with JWT verification off; reads Jolpica standings for the season, 10-minute in-memory cache, needs a signed-in caller). Shows the real Drivers' and Constructors' tables plus the league players who picked each leader (season_predictions, only what the policy returns).
-- Welcome flow (P10, 21 Nov 2026): welcome.js and welcome.css. A "Getting started" card on the Home page (steps ticked from the player's own data: member, helmet, rules read, push device, season picks while a window is open, first prediction; hidden for two weeks with Hide) and invite links (account.html?invite=CODE fills the join code and is remembered in localStorage until the player has joined). The invite code itself is not readable by the site (grant on groups excludes it).
+- Welcome flow (P10, 21 Nov 2026): welcome.js and welcome.css. A "Getting started" card on the Home page (steps ticked from the player's own data: member, helmet, rules read, push device, season picks while a window is open, first prediction; hidden for two weeks with Hide) and invite links (account.html?invite=CODE fills the join code and is remembered in localStorage until the player has joined). The invite code itself is not readable by the site (grant on groups excludes it). Since 18 Dec 2026 welcome.js removes ?invite= from the address bar once it has read it (the code stays in localStorage until the player has joined).
+- Invite friends (18 Dec 2026): admin-invite.js and admin-invite.css, an eighth Admin tab (admin-tabs.js order: Results, Weekend check, Invite friends,
+  Driver changes, Grid penalties, Corrections, Season results, Import log; deep link #invite). The owner types the group's invite code and the
+  browser draws a QR code and the link account.html?invite=CODE (built from the admin page's own address), with Copy link, Download PNG and Clear.
+  Nothing is stored or sent: no database change, no localStorage. QR library: vendor/qrcode-generator.js (qrcode-generator 2.0.4, MIT, unchanged;
+  notice in vendor/qrcode-generator.LICENSE.txt); it loads before admin-invite.js, which loads before admin-tabs.js. Codes other than 3 to 40
+  letters, digits, - or _ are refused with a message, because welcome.js would strip the other characters. Checked: the QR image decodes back
+  to the exact link (node test with codes of 3, 15 and 40 characters); the owner tried the tab on the live site and it works. If the invite
+  code leaks, change it with SQL.
 - How to play (P3, 19 Nov 2026): how-to-play.html and how-to-play.css, static, no scripts. Linked as "Rules" in the desktop top bar (site-nav.js, topOnly) and from the home page footer. The rules text is hand-written: update it whenever scoring, deadlines or season picks change.
 - Account (redesign 18 Nov): account-shell.js (section rail: Overview, Season stats, Achievements, Settings, links like account.html#stats),
   account-layout.css, account-profile.js, account-stats.js (includes the league battle visual), account-achievements.js,
@@ -167,7 +175,9 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
   secrets. IMPORT_SECRET and VAPID_SUBJECT unchanged.
 - Since the reset: a new group with a new invite code (never stored in the repo or in notes) and the owner's admin account exist.
   A second test account joined for the smoke test (M8, 18 Dec 2026: signup, join, no admin access for a member, Android install,
-  test push all passed; the daily time sync log lines are present).
+  test push all passed; the daily time sync log lines are present). That account and a later one made to test the QR invite were deleted
+  on 18 Dec 2026 with SQL (a guarded dry run that rolls back, then the delete; the first removal showed auth users, profiles, group
+  members and push devices each going from 2 to 1). Only the owner's admin account remains.
 - 2027 drivers loaded 18 Dec 2026 with supabase/maintenance/seed_2027_drivers.sql: 22 drivers, 11 teams, ids 2027-<CODE>,
   short team names that match the colour keys in predict-tiles.js and season-picks.js, external_id = the Jolpica driver id
   (Lindblad = arvid_lindblad; Camara = camara is a guess to check against the API). Camara's number is 51 (set by the owner);
@@ -191,9 +201,10 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
   functions, scoring or deadlines.
 
 ## Outstanding
-1. Before inviting friends: decide what to do with the second (test) account, which counts as a player on the leaderboard; confirm the
-   Bahrain Sprint Qualifying time (18:30 local) against the official FIA/F1 timetable, since only a secondary source gave it.
-2. Invite the friends (6 to 10) with the invite code; watch the first Bahrain weekend (12 to 14 Mar 2027).
+1. Closer to the date: the owner confirms the Bahrain Sprint Qualifying time (18:30 local) against the official FIA/F1 timetable (only a
+   secondary source gave it) and adjusts it by hand if the importer has not corrected it.
+2. Invite the friends (6 to 10): Admin > Invite friends gives a QR code and link for the invite code; send it privately. Watch the first
+   Bahrain weekend (12 to 14 Mar 2027).
 3. When the API publishes the 2027 schedule: read the import log, compare Bahrain with the hand-set times, and run a dry run to check the
    2027 driver external ids (Camara and Lindblad especially).
 4. Check session times for the Gulf rounds and any calendar changes as they appear.
