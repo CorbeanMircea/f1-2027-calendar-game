@@ -5,6 +5,8 @@ Live site: https://corbeanmircea.github.io/f1-2027-calendar-game/
 Last reviewed against the code: 19 Nov 2026, commit dae9122 (files, migrations and edge functions read; nothing was run).
 Owner-verified: the owner reports checking all features manually on 19 Nov 2026. There are no automated tests for
 migrations 018 to 022 and 030 to 037. Live database definitions were not re-read for this review.
+Production status updated 18 Dec 2026 (reset done 14 Dec, 2027 drivers and Bahrain times loaded): see "Data in the database".
+The other sections describe the code as of 19 Nov 2026 plus the later changes noted in them.
 
 ## Working rules
 - The owner runs every command and every SQL script. Nothing is deployed or changed remotely by the assistant.
@@ -152,19 +154,50 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
 - Assets: assets/circuits (24 SVG), assets/hero (24 JPG, Unsplash), see assets/ATTRIBUTIONS.md. Tools: tools/optimize-hero.mjs,
   tools/generate-vapid.mjs. Driver portraits (P4, 19 Nov 2026): originals from Wikimedia Commons go in assets/portraits-originals/ (git-ignored, named by lower-case driver code) with a credits row in credits.csv (committed); tools/optimize-portraits.mjs (crops around the face position in assets/portraits-originals/focus.csv, set with tools/portrait-focus.html) writes assets/portraits/<code>.webp and portraits.js (window.LO_PORTRAITS); photos show in colour; predict-tiles.js shows the photo by driver code, otherwise the silhouette; credits.html lists the credits. Team logos: none, by decision (team name and colour bar only).
 
-## Data in the database
-As last documented (6 Nov 2026), not re-read: 2026 rehearsal data (22 real 2026 drivers; events united-states-2026, mexico-city-2026,
-brazil-2026, las-vegas-2026, qatar-2026, abu-dhabi-2026); 2027 calendar of 24 events and 68 sessions with times null until published;
-no 2027 drivers yet. The owner reports the database looks correct (19 Nov). The full reset before the 2027 season is deferred, and
-its script must be rebuilt first: supabase/maintenance/remove_rehearsal_weekend.sql covers only united-states-2026 and the 2026
-drivers, and rows in the append-only change tables (substitutions, penalties, corrections) would block deleting their events,
-sessions or drivers.
+## Data in the database (updated 18 Dec 2026)
+- Production reset done 14 Dec 2026: all auth users, profiles, the group and invite code, memberships and admin roles, push devices,
+  all 2026 and practice data, change tables, notices and logs were removed. Kept: schema, functions, triggers, RLS, grants, Vault
+  secrets, the 4 cron jobs (re-enabled) and the 2027 calendar (24 events, 68 sessions). verify_after_reset.sql passed and the schema
+  fingerprints were identical before and after. Scripts: supabase/maintenance (reset_before_2027.sql, verify_after_reset.sql,
+  inventory_readonly.sql, schema_fingerprint.sql, function_hashes.sql, dependency_graph.sql, backup-production.ps1, verify-backup.ps1)
+  and tests/db (rehearse-reset.ps1, rehearsal-activity.sql). remove_rehearsal_weekend.sql is superseded.
+- Backups: manual pg_dump (Free plan, no Supabase backups) written to $HOME\lo-backups, outside the repo. The auth dump contains password
+  hashes and must stay private. The final pre-reset backup was verified by restoring the public schema; the auth file was not restore-tested.
+- VAPID key pair regenerated 14 Dec 2026 (old private key lost): public key in config.js (commit 78ba7c0), both keys in Edge Function
+  secrets. IMPORT_SECRET and VAPID_SUBJECT unchanged.
+- Since the reset: a new group with a new invite code (never stored in the repo or in notes) and the owner's admin account exist.
+  A second test account joined for the smoke test (M8, 18 Dec 2026: signup, join, no admin access for a member, Android install,
+  test push all passed; the daily time sync log lines are present).
+- 2027 drivers loaded 18 Dec 2026 with supabase/maintenance/seed_2027_drivers.sql: 22 drivers, 11 teams, ids 2027-<CODE>,
+  short team names that match the colour keys in predict-tiles.js and season-picks.js, external_id = the Jolpica driver id
+  (Lindblad = arvid_lindblad; Camara = camara is a guess to check against the API). Camara's number is 51 (set by the owner);
+  the owner checked all 22 car numbers on 18 Dec.
+- 2027 session times: the results API has no 2027 schedule yet (import log 15 to 18 Dec: "no schedule for season 2027 yet").
+  Bahrain (bahrain-2027) was therefore set by hand in the SQL editor on 18 Dec, saved as supabase/maintenance/set_bahrain_2027_times.sql
+  (only fills NULL times): Sprint Qualifying 12 Mar 2027 15:30 UTC, Sprint 13 Mar 12:00 UTC, Qualifying 13 Mar 16:00 UTC, Race 14 Mar
+  15:00 UTC (Bahrain is UTC+3). Other rounds stay NULL (predictions closed) until the daily sync finds them; the sync may also correct
+  Bahrain before it locks. The admin panel has no screen for setting session times.
+- Bahrain 2027 predictions and season picks are open. Under the current rules (P13) Qualifying and Sprint Qualifying lock at their own
+  start, Race and Sprint stay open until their own start (70% once Qualifying / Sprint Qualifying has started), and season picks lock at
+  the earliest Round 1 session, the Sprint Qualifying (12 Mar 15:30 UTC).
+- Portraits: 22 of 22 (Bearman added 18 Dec 2026, photo by Liauzh, CC BY-SA 4.0, in credits.csv and portraits.js). To add one: save the
+  original as assets/portraits-originals/<code>.jpg, add the credits row in an editor, run `npm install --no-save sharp` once, then
+  `node tools/optimize-portraits.mjs`, and commit the .webp, credits.csv and portraits.js.
+
+## Testing (as reported by the owner, 12 Dec 2026; not re-run for this update)
+- Local Supabase test stack (Docker Desktop, pinned Supabase CLI 3.2.0, project lights-out-test, tests/db); production is never used for
+  destructive tests. Commands: npm run test:unit, npm run test:local, npm run db:fresh.
+- Suites reported green: unit and smoke 146, local browser and API 203, SQL 495 checks in 21 files. Re-run them after any change to
+  functions, scoring or deadlines.
 
 ## Outstanding
-1. Housekeeping: done (H1, H2). H3 dropped: FORM_AWARE in admin-changes.js is a deliberate rollback switch (now permanently true), and the importer keeps accepting ?key= for manual browser dry runs while the scheduled jobs use the x-import-secret header.
-2. Features: add driver photos for the 2027 grid once the drivers are known.
-3. Confirm the "Adapted for this site" wording for portugal.svg on credits.html.
-4. Before the 2027 season: rebuild and run the reset (rehearsal data, test season data), load 2027 drivers, check session times
-   (Gulf races, calendar changes), re-check live database definitions.
-5. Tests for migrations 018 to 022 and 030 to 037; re-run the 005 to 029 tests after any change to the functions they call.
-6. Unknown: status of the printed A3 wall calendar (print files are git-ignored and not in the repo).
+1. Before inviting friends: decide what to do with the second (test) account, which counts as a player on the leaderboard; confirm the
+   Bahrain Sprint Qualifying time (18:30 local) against the official FIA/F1 timetable, since only a secondary source gave it.
+2. Invite the friends (6 to 10) with the invite code; watch the first Bahrain weekend (12 to 14 Mar 2027).
+3. When the API publishes the 2027 schedule: read the import log, compare Bahrain with the hand-set times, and run a dry run to check the
+   2027 driver external ids (Camara and Lindblad especially).
+4. Check session times for the Gulf rounds and any calendar changes as they appear.
+5. NOT built: a page that shows everyone's season picks after the windows close (the database allows it).
+6. Confirm the "Adapted for this site" wording for portugal.svg on credits.html.
+7. Unknown: status of the printed A3 wall calendar (print files are git-ignored and not in the repo).
+8. Keep how-to-play.html in step with any change to scoring, deadlines or season picks.
