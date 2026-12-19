@@ -128,7 +128,7 @@ select '22222222-2222-2222-2222-222222222222', 2027, ev, 'd1', '00000000-0000-00
 
 insert into t_results (name, ok, detail) values
  ('log: valid rows for two players are stored',
-   (select count(*) from public.fantasy_team_log) = 3, null),
+   (select count(*) from public.fantasy_team_log where user_id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')) = 3, null),
  ('log: a driver asset in the constructor slot is rejected',
    pg_temp.raises(format($q$insert into public.fantasy_team_log (user_id, season, target_event_id, slot, asset_id, kind) values ('11111111-1111-1111-1111-111111111111', 2027, %L, 'c', '00000000-0000-0000-0000-0000000000a2', 'transfer')$q$, (select ev from t_ctx)), '22023'), null),
  ('log: a constructor asset in a driver slot is rejected',
