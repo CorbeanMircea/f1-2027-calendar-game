@@ -1,7 +1,6 @@
 /* Lights Out: Driver Market page (fantasy game). Layout only; tiles, tabs, action bar and tables reuse the existing styles. */
 
 .mk-wrap { padding-bottom: 56px; }
-.mk-tabs { margin-bottom: 14px; }
 .mk-banner { margin: 0 0 12px; }
 .mk-banner[data-state="info"] { --flag: var(--muted); }
 
@@ -61,3 +60,34 @@
   .mk-actions { bottom: calc(var(--bottom-h) + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .mk-bar span, .mk-con { transition: none; } }
+
+/* tabs: four equal columns that never wrap (short labels on phones) */
+.mk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 14px; border: 1px solid var(--hair-strong); background: var(--panel); }
+.mk-tabs .sess-tab { flex: none; min-width: 0; padding: 12px 10px 10px; text-align: center; }
+.mk-tabs .tab-ty { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-short { display: none; }
+@media (max-width: 560px) {
+  .mk-tabs .sess-tab { padding: 10px 4px 8px; }
+  .mk-tabs .tab-ty { font-size: 1.08rem; }
+  .mk-long { display: none; }
+  .mk-short { display: inline; }
+}
+
+/* garage: the saved team, read only */
+.mk-empty { margin: 0 0 16px; padding: 22px 18px; border: 1px dashed var(--hair-strong); background: var(--panel); }
+.mk-empty-title { margin: 0 0 6px; font-size: 1.6rem; text-transform: uppercase; }
+.mk-garage-head { margin: 0 0 12px; }
+.mk-garage-ev { margin: 0 0 2px; color: var(--muted); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.mk-garage-title { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 900; text-transform: uppercase; }
+.mk-garage-grid .tile { cursor: default; pointer-events: none; }
+.mk-garage-con { --team: #7a7f87; display: grid; align-content: end; gap: 4px; min-height: 150px; padding: 14px 14px 14px 16px; border: 1px solid var(--hair); border-bottom: 3px solid var(--team); background: var(--panel); color: var(--text); }
+.mk-garage-con-label { color: var(--muted); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.mk-garage-con-name { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; line-height: 1.05; text-transform: uppercase; }
+.mk-garage-con-drivers { color: var(--muted); font-size: 0.85rem; }
+.mk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 16px 0 0; }
+.mk-stat { padding: 10px 12px; border: 1px solid var(--hair-strong); background: var(--panel); }
+.mk-stat dt { margin: 0 0 2px; color: var(--muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.mk-stat dd { margin: 0; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mk-stat dd small { color: var(--muted); font-family: var(--font-text); font-size: 0.8rem; font-weight: 400; }
+.mk-garage-actions { margin: 18px 0 0; }
+.mk-action-btns { display: flex; gap: 8px; }

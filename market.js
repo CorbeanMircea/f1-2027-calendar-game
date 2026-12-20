@@ -1,4 +1,5 @@
-// Lights Out: Driver Market page (the separate fantasy game).
+// Lights Out: Driver Market page (the separate fantasy game). Four places: Garage (your saved team, read only), Market (pick and
+// change the team), Leaderboard and Weekends.
 // The browser only shows and edits the four slots. Every rule (budget, deadline, transfers, who may see what) is checked by the
 // database functions fantasy_market_state, fantasy_save_team, fantasy_leaderboard and fantasy_event_breakdown. The transfer
 // preview here is advice only: the server's answer after saving is the one that counts.
@@ -104,6 +105,10 @@
   var conButtons = {};
   var busy = false;
   var timer = null;
+  var currentView = "garage";
+  var myRow = null;            // my line of the leaderboard (points and rank), for the garage
+  var myRank = null;
+  var boardSize = 0;
 
   // ---------- loading ----------
 
@@ -216,6 +221,11 @@
       cons.appendChild(conButtons[a.asset_id]);
     });
     byId("mk-pick").hidden = !isOpen();
+    var closed = byId("mk-closed");
+    closed.hidden = isOpen();
+    closed.textContent = market.state === "disabled" ? "The Driver Market is not open yet." :
+      market.state === "lock_time_unknown" ? "The market opens as soon as the session times of this weekend are known." :
+      "No weekend is open for changes right now.";
     contextEl.textContent = market.event ? market.event.name : "";
   }
 
@@ -252,7 +262,7 @@
   }
 
   // advice only: the number of slots that differ from the previous weekend's roster (see fantasy_transfer_count)
-  function transferPreview() {
+  function transferPreview(team) {
     if (!preview || !preview.ok || !market || !market.event) { return null; }
     var rounds = {};
     preview.events.forEach(function (e) { rounds[e.id] = e.round; });
@@ -269,7 +279,7 @@
         var key = rounds[r.target_event_id] * 1e9 + r.id;
         if (best === null || key > best) { best = key; prev = r.asset_id; }
       });
-      var next = slots[s];
+      var next = team[s];
       if (!prev || !next || prev === next) { return; }
       var meta = preview.meta[prev];
       if (meta && meta.kind === "driver" && preview.subsOut[meta.driver_id]) { return; }
@@ -289,7 +299,7 @@
     var banner = byId("mk-banner");
     var stateEl = byId("mk-state");
     var timeEl = byId("mk-time");
-    banner.hidden = false;
+    banner.hidden = !(currentView === "garage" || currentView === "market");
     if (market.state === "open" && market.event && market.event.lock_at) {
       var ms = Date.parse(market.event.lock_at) - Date.now();
       banner.setAttribute("data-state", ms < 86400000 ? "soon" : "open");
@@ -323,7 +333,7 @@
     byId("mk-fill").style.width = Math.min(100, Math.round(spent / budget * 100)) + "%";
 
     // transfers
-    var tp = transferPreview();
+    var tp = transferPreview(slots);
     var tEl = byId("mk-transfers");
     tEl.classList.remove("is-penalty");
     if (!open) {
@@ -410,7 +420,109 @@
     statusEl.textContent = text;
     saveBtn.disabled = !open || busy || over || !changed;
     saveBtn.textContent = busy ? "Saving..." : "Save team";
+    byId("mk-reset").disabled = busy || !changed;
+    renderGarage();
   }
+
+  // ---------- the garage: your saved team, read only ----------
+
+  function rememberMyRank() {
+    myRow = null; myRank = null; boardSize = (boardRows || []).length;
+    (boardRows || []).forEach(function (r, i) { if (r.o_user === myId) { myRow = r; myRank = i + 1; } });
+  }
+
+  function loadSeasonStats() {
+    return client.rpc("fantasy_leaderboard", { p_season: SEASON }).then(function (result) {
+      if (result.error) { return; }
+      boardRows = result.data || [];
+      rememberMyRank();
+      renderGarage();
+    });
+  }
+
+  function stat(label, value, small) {
+    var box = el("div", "mk-stat");
+    box.appendChild(el("dt", "", label));
+    var dd = document.createElement("dd");
+    dd.appendChild(document.createTextNode(value));
+    if (small) { dd.appendChild(document.createTextNode(" ")); dd.appendChild(el("small", "", small)); }
+    box.appendChild(dd);
+    return box;
+  }
+
+  function garageTile(a, label) {
+    var tile = makeTile(a);
+    var clone = tile.cloneNode(true);       // no click handler: the garage only shows the team
+    clone.tabIndex = -1;
+    clone.setAttribute("aria-label", label + ": " + a.name + ", " + money(a.price_tenths));
+    return clone;
+  }
+
+  function renderGarage() {
+    if (!market) { return; }
+    var open = isOpen();
+    var empty = byId("mk-garage-empty");
+    var team = byId("mk-garage-team");
+    var go = byId("mk-go-market");
+    var count = SLOTS.filter(function (s) { return saved[s] && assets[saved[s]]; }).length;
+
+    go.hidden = !open;
+    go.textContent = count > 0 ? "Change your team" : "Build your team";
+
+    if (count === 0) {
+      empty.hidden = false;
+      team.hidden = true;
+      byId("mk-garage-empty-text").textContent = open
+        ? "You have no team for " + (market.event ? market.event.name : "this weekend") + " yet. Build one in the market: three drivers and a constructor within " + money(market.budget_tenths) + "."
+        : (market.state === "disabled" ? "The Driver Market is not open yet. Your team will appear here once you have built it."
+          : "No team to show right now. It appears here as soon as the market is open and you have built one.");
+      return;
+    }
+    empty.hidden = true;
+    team.hidden = false;
+    byId("mk-garage-ev").textContent = market.event ? market.event.name : "";
+
+    var grid = byId("mk-garage-grid");
+    grid.textContent = "";
+    var labels = { d1: "Driver 1", d2: "Driver 2", d3: "Driver 3" };
+    var spent = 0;
+    ["d1", "d2", "d3"].forEach(function (s) {
+      var a = saved[s] ? assets[saved[s]] : null;
+      if (!a) { return; }
+      spent += a.price_tenths;
+      grid.appendChild(garageTile(a, labels[s]));
+    });
+    var c = saved.c ? assets[saved.c] : null;
+    if (c) {
+      spent += c.price_tenths;
+      var card = el("div", "mk-garage-con");
+      card.style.setProperty("--team", teamColor(c.team));
+      card.appendChild(el("span", "mk-garage-con-label", "Constructor"));
+      card.appendChild(el("span", "mk-garage-con-name", c.name));
+      var mates = (market.assets || []).filter(function (x) { return x.kind === "driver" && x.team === c.team && x.selectable; })
+        .map(function (x) { return x.code; });
+      if (mates.length) { card.appendChild(el("span", "mk-garage-con-drivers", mates.join(" + "))); }
+      card.appendChild(el("span", "mk-price", money(c.price_tenths)));
+      grid.appendChild(card);
+    }
+
+    var stats = byId("mk-stats");
+    stats.textContent = "";
+    stats.appendChild(stat("Team cost", money(spent), "of " + money(market.budget_tenths)));
+    var tp = transferPreview(saved);
+    if (tp) {
+      stats.appendChild(stat("Transfers", tp.first ? "First team" : String(tp.used), tp.first ? "free" : "of " + market.free_transfers + " free"));
+    }
+    stats.appendChild(stat("Season points", myRow ? String(myRow.o_total) + (myRow.o_provisional ? " *" : "") : "0",
+      myRank ? "rank " + myRank + " of " + boardSize : "no points yet"));
+  }
+
+  byId("mk-go-market").addEventListener("click", function () { show("market"); });
+  byId("mk-reset").addEventListener("click", function () {
+    SLOTS.forEach(function (s) { slots[s] = saved[s]; });
+    setMessage("", "");
+    refresh();
+  });
 
   // ---------- saving ----------
 
@@ -435,7 +547,7 @@
         parts.push((r.transfers_used || 0) + " transfer(s) used, " + r.free_transfers + " free" +
           (r.extra_transfers > 0 ? ": " + r.penalty_points + " points off." : "."));
       }
-      loadMarket(true).then(function () { setMessage("success", parts.join(" ")); });
+      loadMarket(true).then(function () { show("garage"); setMessage("success", parts.join(" ")); });
     }, function (err) {
       busy = false;
       setMessage("error", errorText(err));
@@ -445,16 +557,19 @@
 
   // ---------- tabs ----------
 
-  var views = { team: byId("mk-view-team"), board: byId("mk-view-board"), weekend: byId("mk-view-weekend") };
-  var tabs = { team: byId("mk-tab-team"), board: byId("mk-tab-board"), weekend: byId("mk-tab-weekend") };
+  var views = { garage: byId("mk-view-garage"), market: byId("mk-view-market"), board: byId("mk-view-board"), weekend: byId("mk-view-weekend") };
+  var tabs = { garage: byId("mk-tab-garage"), market: byId("mk-tab-market"), board: byId("mk-tab-board"), weekend: byId("mk-tab-weekend") };
   var boardRows = null;
 
   function show(view) {
+    currentView = view;
     Object.keys(views).forEach(function (k) {
       views[k].hidden = k !== view;
       tabs[k].setAttribute("aria-selected", k === view ? "true" : "false");
     });
+    byId("mk-banner").hidden = !(view === "garage" || view === "market") || !market;
     setMessage("", "");
+    if (view === "garage") { loadSeasonStats(); }
     if (view === "board") { loadBoard(); }
     if (view === "weekend") { loadWeekendPickers(); }
   }
@@ -468,6 +583,7 @@
       body.textContent = "";
       if (result.error) { setMessage("error", errorText(result.error)); return null; }
       boardRows = result.data || [];
+      rememberMyRank();
       byId("mk-board-empty").hidden = boardRows.length > 0;
       byId("mk-board-wrap").hidden = boardRows.length === 0;
       boardRows.forEach(function (r, i) {
@@ -607,7 +723,7 @@
       return null;
     }
     myId = session.user.id;
-    return loadMarket(false);
+    return loadMarket(false).then(function () { if (market) { show("garage"); } });
   }).then(function () {
     if (timer === null) { timer = window.setInterval(tick, 30000); }
   }).catch(function (err) {

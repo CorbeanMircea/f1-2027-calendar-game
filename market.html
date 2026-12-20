@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="predict-ui.css">
   <link rel="stylesheet" href="leaderboard.css">
   <link rel="stylesheet" href="access-gate.css">
-  <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market, F4): load last -->
+  <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market): load last -->
 </head>
 <body>
   <script src="site-nav.js"></script>
@@ -40,20 +40,41 @@
     </section>
 
     <div id="mk-content" hidden>
-      <div class="sess-tabs mk-tabs" role="tablist" aria-label="Driver Market">
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-team" data-view="team" aria-selected="true"><span class="tab-ty">My team</span></button>
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-board" data-view="board" aria-selected="false"><span class="tab-ty">Leaderboard</span></button>
+      <div class="mk-tabs" role="tablist" aria-label="Driver Market">
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-garage" data-view="garage" aria-selected="true"><span class="tab-ty">Garage</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-market" data-view="market" aria-selected="false"><span class="tab-ty">Market</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-board" data-view="board" aria-selected="false"><span class="tab-ty"><span class="mk-long">Leaderboard</span><span class="mk-short">Board</span></span></button>
         <button type="button" class="sess-tab" role="tab" id="mk-tab-weekend" data-view="weekend" aria-selected="false"><span class="tab-ty">Weekends</span></button>
       </div>
 
-      <!-- My team -->
-      <section id="mk-view-team" aria-label="My team">
-        <div class="deadline-lights mk-banner" id="mk-banner" hidden>
-          <div class="dl-text">
-            <p class="dl-state" id="mk-state"></p>
-            <p class="dl-time" id="mk-time"></p>
-          </div>
+      <div class="deadline-lights mk-banner" id="mk-banner" hidden>
+        <div class="dl-text">
+          <p class="dl-state" id="mk-state"></p>
+          <p class="dl-time" id="mk-time"></p>
         </div>
+      </div>
+
+      <!-- My garage: your saved team, read only -->
+      <section id="mk-view-garage" aria-label="My garage">
+        <div class="mk-empty" id="mk-garage-empty" hidden>
+          <h2 class="mk-empty-title">Your garage is empty</h2>
+          <p class="placeholder" id="mk-garage-empty-text"></p>
+        </div>
+        <div id="mk-garage-team" hidden>
+          <div class="mk-garage-head">
+            <p class="mk-garage-ev" id="mk-garage-ev"></p>
+            <h2 class="mk-garage-title">Your team</h2>
+          </div>
+          <div class="tile-grid mk-garage-grid" id="mk-garage-grid"></div>
+          <dl class="mk-stats" id="mk-stats"></dl>
+        </div>
+        <div class="actions mk-garage-actions">
+          <button type="button" class="btn btn-primary" id="mk-go-market">Open the market</button>
+        </div>
+      </section>
+
+      <!-- Market: pick and change your team -->
+      <section id="mk-view-market" aria-label="Market" hidden>
         <p class="placeholder" id="mk-rules"></p>
 
         <div class="mk-budget" id="mk-budget" hidden>
@@ -65,8 +86,9 @@
           <p class="mk-transfers" id="mk-transfers"></p>
         </div>
 
-        <ol class="mk-slots" id="mk-slots" aria-label="Your team"></ol>
+        <ol class="mk-slots" id="mk-slots" aria-label="Your team on screen"></ol>
 
+        <p class="placeholder" id="mk-closed" hidden></p>
         <div id="mk-pick" hidden>
           <div class="form-step">
             <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
@@ -81,7 +103,10 @@
           <form id="mk-form" novalidate>
             <div class="action-bar mk-actions">
               <p class="pick-status" id="mk-status" role="status"></p>
-              <button type="submit" class="btn btn-primary" id="mk-save">Save team</button>
+              <div class="mk-action-btns">
+                <button type="button" class="btn" id="mk-reset">Undo changes</button>
+                <button type="submit" class="btn btn-primary" id="mk-save">Save team</button>
+              </div>
             </div>
           </form>
         </div>
