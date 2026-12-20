@@ -1,0 +1,63 @@
+/* Lights Out: Driver Market page (fantasy game). Layout only; tiles, tabs, action bar and tables reuse the existing styles. */
+
+.mk-wrap { padding-bottom: 56px; }
+.mk-tabs { margin-bottom: 14px; }
+.mk-banner { margin: 0 0 12px; }
+.mk-banner[data-state="info"] { --flag: var(--muted); }
+
+/* budget */
+.mk-budget { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--hair-strong); background: var(--panel); }
+.mk-budget-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.mk-budget-main { margin: 0; font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mk-budget-of { color: var(--muted); font-family: var(--font-text); font-size: 0.9rem; font-weight: 400; }
+.mk-budget-left { margin: 0; color: var(--text); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.mk-budget.is-over .mk-budget-left { color: #ff6b61; font-weight: 700; }
+.mk-bar { height: 8px; margin: 8px 0 6px; background: #0a0b0d; border: 1px solid var(--hair); }
+.mk-bar span { display: block; height: 100%; width: 0; background: var(--yellow); transition: width 0.2s; }
+.mk-budget.is-over .mk-bar span { background: var(--red); }
+.mk-transfers { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.mk-transfers.is-penalty { color: #ffb347; }
+
+/* the four slots */
+.mk-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+.mk-slot { --team: var(--hair-strong); position: relative; display: grid; gap: 2px; min-height: 76px; padding: 10px 34px 10px 12px; border: 1px dashed var(--hair-strong); border-left: 4px solid var(--team); background: transparent; color: var(--muted); }
+.mk-slot.is-filled { border-style: solid; border-color: var(--hair-strong); border-left-color: var(--team); background: var(--panel); color: var(--text); }
+.mk-slot-label { font-size: 0.66rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.mk-slot-name { font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+.mk-slot-price { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.mk-slot-remove { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 1px solid var(--hair-strong); background: transparent; color: var(--text); line-height: 1; cursor: pointer; }
+.mk-slot-remove:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+
+/* prices on tiles (the tile itself comes from tiles.css) */
+.mk-price { display: block; margin-top: 2px; font-size: 0.85rem; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--yellow); }
+.tile.is-unaffordable { opacity: 0.4; }
+
+/* constructors */
+.mk-cons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.mk-con { --team: #7a7f87; position: relative; display: grid; gap: 2px; padding: 10px 12px 10px 12px; border: 1px solid var(--hair); border-left: 4px solid var(--team); background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.mk-con .mk-con-name { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+.mk-con .mk-con-price { color: var(--yellow); font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-con.is-selected { border-color: var(--yellow); border-left-color: var(--team); background: #1c1f25; outline: 1px solid var(--yellow); outline-offset: -2px; }
+.mk-con.is-unaffordable, .mk-con:disabled { opacity: 0.4; cursor: not-allowed; }
+.mk-con:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+.mk-actions { position: sticky; }
+
+/* weekends */
+.mk-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.mk-bd-head { margin: 0 0 12px; }
+.mk-bd-total { margin: 0; font-family: var(--font-display); font-size: 2.2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mk-bd-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+.mk-bd-flag { display: inline-block; margin: 6px 0 0; padding: 2px 8px; border: 1px solid #e0a030; color: #e0a030; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.mk-bd-roster { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
+.mk-bd-sess { margin: 0 0 14px; border: 1px solid var(--hair-strong); background: var(--panel); }
+.mk-bd-sess h4 { display: flex; justify-content: space-between; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--hair); font-family: var(--font-display); font-size: 1.2rem; text-transform: uppercase; }
+.mk-bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--hair); font-size: 0.9rem; }
+.mk-bd-row:last-child { border-bottom: 0; }
+.mk-bd-row .mk-bd-parts { color: var(--muted); font-size: 0.8rem; }
+.mk-bd-row b { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 819px) {
+  .mk-actions { bottom: calc(var(--bottom-h) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .mk-bar span, .mk-con { transition: none; } }

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e10">
+  <meta name="robots" content="noindex">
+  <title>Driver Market | Lights Out</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="site-chrome.css">
+  <link rel="stylesheet" href="lights-out.css">
+  <link rel="stylesheet" href="account.css">
+  <link rel="stylesheet" href="predict.css">
+  <link rel="stylesheet" href="tiles.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="predict-lights.css">
+  <link rel="stylesheet" href="predict-ui.css">
+  <link rel="stylesheet" href="leaderboard.css">
+  <link rel="stylesheet" href="access-gate.css">
+  <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market, F4): load last -->
+</head>
+<body>
+  <script src="site-nav.js"></script>
+  <header class="pg-head">
+    <div class="pg-head-in">
+      <p class="lo-eyebrow">Fantasy game, separate from the predictions</p>
+      <h1 class="pg-title">Driver <span>Market</span></h1>
+      <p class="pg-sub" id="mk-context"></p>
+    </div>
+  </header>
+
+  <main class="account-wrap mk-wrap">
+    <section class="panel" id="gate" hidden>
+      <h2 id="gate-title">Sign in required</h2>
+      <p class="placeholder" id="gate-text"></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="account.html">Go to Account</a>
+      </div>
+    </section>
+
+    <div id="mk-content" hidden>
+      <div class="sess-tabs mk-tabs" role="tablist" aria-label="Driver Market">
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-team" data-view="team" aria-selected="true"><span class="tab-ty">My team</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-board" data-view="board" aria-selected="false"><span class="tab-ty">Leaderboard</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-weekend" data-view="weekend" aria-selected="false"><span class="tab-ty">Weekends</span></button>
+      </div>
+
+      <!-- My team -->
+      <section id="mk-view-team" aria-label="My team">
+        <div class="deadline-lights mk-banner" id="mk-banner" hidden>
+          <div class="dl-text">
+            <p class="dl-state" id="mk-state"></p>
+            <p class="dl-time" id="mk-time"></p>
+          </div>
+        </div>
+        <p class="placeholder" id="mk-rules"></p>
+
+        <div class="mk-budget" id="mk-budget" hidden>
+          <div class="mk-budget-row">
+            <p class="mk-budget-main"><span id="mk-spent"></span> <span class="mk-budget-of" id="mk-of"></span></p>
+            <p class="mk-budget-left" id="mk-left"></p>
+          </div>
+          <div class="mk-bar" aria-hidden="true"><span id="mk-fill"></span></div>
+          <p class="mk-transfers" id="mk-transfers"></p>
+        </div>
+
+        <ol class="mk-slots" id="mk-slots" aria-label="Your team"></ol>
+
+        <div id="mk-pick" hidden>
+          <div class="form-step">
+            <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
+            <p class="step-hint">Choose three different drivers. Teammates are allowed. Tap a chosen driver again to remove him.</p>
+            <div class="tile-grid" id="mk-drivers"></div>
+          </div>
+          <div class="form-step">
+            <h3>Constructor <span class="counter" id="mk-ccount"></span></h3>
+            <p class="step-hint">It scores the combined finishing points of its two drivers.</p>
+            <div class="mk-cons" id="mk-cons"></div>
+          </div>
+          <form id="mk-form" novalidate>
+            <div class="action-bar mk-actions">
+              <p class="pick-status" id="mk-status" role="status"></p>
+              <button type="submit" class="btn btn-primary" id="mk-save">Save team</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section id="mk-view-board" aria-label="Leaderboard" hidden>
+        <p class="placeholder">Fantasy points of every player with a team. A * means a weekend is still provisional (a result or the Qualifying is not approved yet). The transfer penalty is already deducted.</p>
+        <p class="placeholder" id="mk-board-empty" hidden>Nobody has fantasy points yet.</p>
+        <div class="board-table-wrap" id="mk-board-wrap" hidden>
+          <table class="board-table">
+            <thead><tr><th>#</th><th>Player</th><th>Points</th><th>Weekends</th><th>Penalty</th></tr></thead>
+            <tbody id="mk-board-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Weekends -->
+      <section id="mk-view-weekend" aria-label="Weekends" hidden>
+        <p class="placeholder">How a team scored in one weekend. Another player's team opens only after that weekend has locked.</p>
+        <div class="mk-pickers">
+          <div class="field"><label for="mk-w-event">Weekend</label><select id="mk-w-event"></select></div>
+          <div class="field"><label for="mk-w-player">Player</label><select id="mk-w-player"></select></div>
+        </div>
+        <div id="mk-breakdown"></div>
+      </section>
+
+      <p class="message" id="mk-message" role="status" aria-live="polite"></p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="portraits.js"></script>
+  <script src="market.js"></script>
+  <script src="admin-link.js"></script>
+</body>
+</html>
