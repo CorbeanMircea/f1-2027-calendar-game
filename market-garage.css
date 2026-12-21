@@ -1,0 +1,156 @@
+/* Lights Out: Garage of the Driver Market (G1). Everything is scoped to .gx. Uses the site's colour variables. */
+
+.gx { display: grid; gap: 10px; }
+
+/* ----- the bay: the constructor's car is the centrepiece ----- */
+.gx-bay {
+  --team: #4a4f57;
+  position: relative;
+  isolation: isolate;
+  min-height: 300px;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  border: 1px solid var(--hair-strong);
+  background:
+    radial-gradient(60% 70% at 50% 0%, rgba(255, 255, 255, 0.10), transparent 70%),
+    linear-gradient(180deg, #0b0c0f 0%, #101216 58%, #181b20 58.2%, #0c0d10 100%);
+  background:
+    radial-gradient(60% 70% at 50% 0%, color-mix(in srgb, var(--team) 34%, transparent), transparent 70%),
+    linear-gradient(180deg, #0b0c0f 0%, #101216 58%, #181b20 58.2%, #0c0d10 100%);
+}
+.gx-bay::before {            /* wall panels */
+  content: ""; position: absolute; inset: 0 0 42% 0; z-index: -1;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 120px);
+}
+.gx-bay-light { position: absolute; top: 0; left: 18%; right: 18%; height: 3px; z-index: -1;
+  background: linear-gradient(90deg, transparent, #fff, transparent); box-shadow: 0 0 40px 8px rgba(255, 255, 255, 0.16); }
+.gx-bay-light::after { content: ""; position: absolute; top: 3px; left: -12%; right: -12%; height: 280px;
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 85%); }
+.gx-bay-floor { position: absolute; inset: 58% 0 0 0; z-index: -1;
+  background:
+    radial-gradient(50% 90% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 75%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 22px);
+  background:
+    radial-gradient(50% 90% at 50% 0%, color-mix(in srgb, var(--team) 26%, transparent), transparent 75%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 22px);
+}
+
+.gx-car-wrap { position: absolute; left: 50%; bottom: 11%; width: min(80%, 900px); transform: translateX(-50%); }
+.gx-car { position: relative; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); }
+.gx-car .car-photo { display: block; width: 100%; height: auto; }
+.gx-shadow { position: absolute; left: 6%; right: 6%; bottom: -5%; height: 13%; z-index: -1;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.7), transparent 70%); }
+.gx-bay.is-empty .car-svg, .gx-bay.is-empty .car-photo { opacity: 0.2; filter: grayscale(1); }
+
+.gx-plate { position: absolute; top: 14px; left: 16px; max-width: 70%; }
+.gx-plate-label { display: block; color: var(--muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
+.gx-plate-name { margin: 2px 0 0; padding-left: 10px; border-left: 3px solid var(--team); font-size: clamp(1.8rem, 4.2vw, 3rem); font-weight: 900; line-height: 1; text-transform: uppercase; }
+.gx-plate-sub { margin: 6px 0 0 13px; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+
+/* ----- the lineup ----- */
+.gx-lineup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.gx-seat { --team: #4a4f57; position: relative; overflow: hidden; border: 1px solid var(--hair); border-bottom: 3px solid var(--team); background: var(--panel); transition: transform 0.18s, border-color 0.18s; }
+.gx-seat-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0e10; }
+.gx-seat-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s; }
+.gx-seat-photo svg { display: block; width: 100%; height: 100%; }
+.sil-body { fill: #23262b; } .sil-helmet { fill: #2f333a; } .sil-visor { fill: #15171b; } .sil-stripe { fill: var(--team, #555a62); }
+.gx-seat-no { position: absolute; top: 6px; left: 9px; color: #fff; font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); }
+.gx-seat-pos { position: absolute; top: 8px; right: 8px; padding: 1px 6px; background: rgba(10, 11, 13, 0.7); color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; }
+.gx-seat-info { display: grid; gap: 1px; padding: 8px 10px 10px; }
+.gx-seat-code { font-family: var(--font-display); font-size: 1.9rem; font-weight: 800; line-height: 1.05; }
+.gx-seat-name { overflow: hidden; font-size: 0.92rem; text-overflow: ellipsis; white-space: nowrap; }
+.gx-seat-team { color: var(--muted); font-size: 0.75rem; }
+.gx-seat-price { margin-top: 3px; color: var(--yellow); font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gx-seat.is-open { display: grid; place-content: center; gap: 2px; min-height: 150px; border: 1px dashed var(--hair-strong); background: transparent; text-align: center; }
+.gx-seat-empty-label { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+.gx-seat-empty-pos { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
+@media (hover: hover) {
+  .gx-seat:not(.is-open):hover { transform: translateY(-3px); border-color: var(--hair-strong); border-bottom-color: var(--team); }
+  .gx-seat:not(.is-open):hover .gx-seat-photo img { transform: scale(1.05); }
+}
+
+/* ----- the pit wall: budget gauge, season points, transfers ----- */
+.gx-wall { display: grid; grid-template-columns: 1.15fr 1fr 0.95fr; border: 1px solid var(--hair-strong); background: linear-gradient(180deg, #101216, #0b0c0e); }
+.gx-wall > * { position: relative; min-width: 0; padding: 14px 16px 16px; border-left: 1px solid var(--hair); }
+.gx-wall > *:first-child { border-left: 0; }
+.gx-wall-label { display: block; margin: 0 0 8px; color: var(--muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+
+.gx-gauge { text-align: left; }
+.gx-gauge .gx-wall-label { position: static; }
+.gx-gauge-svg { display: block; width: 100%; max-width: 250px; margin: 0 auto; overflow: visible; }
+.gx-gauge-track, .gx-gauge-val { fill: none; stroke-width: 10; }
+.gx-gauge-track { stroke: #22252a; }
+.gx-gauge-val { stroke: var(--yellow, #ffd200); transition: stroke-dasharray 0.75s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.gx-tick { stroke: #4a4f57; stroke-width: 1.5; }
+.gx-gauge-read { position: absolute; left: 16px; right: 16px; bottom: 26px; display: grid; justify-items: center; pointer-events: none; }
+.gx-gauge-spent { font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.gx-gauge-left { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.gx-gauge-end { position: absolute; bottom: 14px; color: var(--muted); font-size: 0.68rem; font-variant-numeric: tabular-nums; }
+.gx-gauge-end-a { left: calc(50% - 125px + 2px); }
+.gx-gauge-end-b { right: calc(50% - 125px + 2px); }
+
+.gx-digits { display: flex; gap: 4px; margin: 2px 0 8px; }
+.gx-digit { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 54px; border: 1px solid var(--hair-strong); background: #0a0b0d; font-family: var(--font-display); font-size: 2.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gx-digit::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, 0.7); }
+.gx-digit.is-dim { color: #3a3e45; }
+.gx-ticker-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted); font-size: 0.85rem; }
+.gx-rank b { display: inline-block; margin-right: 4px; padding: 1px 8px; background: var(--yellow, #ffd200); color: #101114; font-family: var(--font-display); font-size: 1.1rem; }
+.gx-rank.is-none { color: var(--muted); }
+.gx-ticker-note { color: #ffb347; font-size: 0.75rem; }
+
+.gx-pip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.gx-pip { width: 38px; height: 12px; border: 1px solid var(--hair-strong); background: #0a0b0d; }
+.gx-pip.is-used { border-color: var(--yellow, #ffd200); background: var(--yellow, #ffd200); }
+.gx-pips-text { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.gx-pips-text.is-penalty { color: #ffb347; }
+
+/* ----- entrance: fast, once per visit to the tab ----- */
+.gx-enter .gx-car { animation: gx-drive 520ms cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.gx-enter .car-wheel { transform-box: fill-box; transform-origin: center; animation: gx-spin 520ms cubic-bezier(0.2, 0.8, 0.25, 1) both; }
+.gx-enter .gx-plate { animation: gx-rise 360ms 160ms ease-out both; }
+.gx-enter .gx-seat { animation: gx-rise 380ms calc(200ms + var(--i, 0) * 90ms) ease-out both; }
+.gx-enter .gx-wall > * { animation: gx-fade 420ms 420ms ease-out both; }
+@keyframes gx-drive { from { transform: translateX(-34%); opacity: 0; } 55% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes gx-spin { from { transform: rotate(-540deg); } to { transform: none; } }
+@keyframes gx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes gx-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ----- phones ----- */
+@media (max-width: 700px) {
+  .gx-bay { aspect-ratio: 5 / 4; min-height: 230px; }
+  .gx-car-wrap { width: 94%; bottom: 12%; }
+  .gx-plate { top: 10px; left: 12px; }
+  .gx-wall { grid-template-columns: 1fr 1fr; }
+  .gx-gauge { grid-column: 1 / -1; border-bottom: 1px solid var(--hair); }
+  .gx-gauge + .gx-ticker { border-left: 0; }
+  .gx-digit { width: 28px; height: 46px; font-size: 2.1rem; }
+}
+@media (max-width: 480px) {
+  .gx-seat-info { padding: 6px 7px 8px; }
+  .gx-seat-code { font-size: 1.4rem; }
+  .gx-seat-name { font-size: 0.74rem; }
+  .gx-seat-team { display: none; }
+  .gx-seat-no { font-size: 1.3rem; top: 4px; left: 6px; }
+  .gx-seat-pos { display: none; }
+  .gx-pip { width: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-enter .gx-car, .gx-enter .car-wheel, .gx-enter .gx-plate, .gx-enter .gx-seat, .gx-enter .gx-wall > * { animation: none; }
+  .gx-gauge-val, .gx-seat, .gx-seat-photo img { transition: none; }
+}
+
+/* ----- the cars (market-car.js draws them; every colour comes from the variables set on the svg) ----- */
+.car-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.car-body { fill: var(--car); stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.4; stroke-linejoin: round; }
+.car-accent { fill: var(--car-accent); }
+.car-dark { fill: var(--car-dark); }
+.car-arm { fill: none; stroke: #20242a; stroke-width: 3.5; stroke-linecap: round; }
+.car-tyre { fill: #0a0b0d; }
+.car-sidewall { fill: #15171b; }
+.car-rim { fill: #2c3036; stroke: var(--car-accent); stroke-width: 2; }
+.car-hub { fill: #0d0e10; }
+.car-nut { fill: #8a8f98; }
+.car-helmet { fill: var(--car-accent); stroke: #0d0e10; stroke-width: 2; }
+.car-halo { fill: none; stroke: #5a5f68; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.car-sheen { pointer-events: none; }
+.car-band { fill: none; stroke: #ffd200; stroke-width: 2.2; opacity: .85; }

@@ -18,7 +18,8 @@
   <link rel="stylesheet" href="predict-ui.css">
   <link rel="stylesheet" href="leaderboard.css">
   <link rel="stylesheet" href="access-gate.css">
-  <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market): load last -->
+  <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market) -->
+  <link rel="stylesheet" href="market-garage.css"> <!-- NEW (Driver Market, Garage): load last -->
 </head>
 <body>
   <script src="site-nav.js"></script>
@@ -56,6 +57,7 @@
 
       <!-- My garage: your saved team, read only -->
       <section id="mk-view-garage" aria-label="My garage">
+        <div id="gx-root"></div>
         <div class="mk-empty" id="mk-garage-empty" hidden>
           <h2 class="mk-empty-title">Your garage is empty</h2>
           <p class="placeholder" id="mk-garage-empty-text"></p>
@@ -141,6 +143,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.100.1/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="portraits.js"></script>
+  <script src="market-car.js"></script>
+  <script src="market-garage.js"></script>
   <script src="market.js"></script>
   <script src="admin-link.js"></script>
 </body>
