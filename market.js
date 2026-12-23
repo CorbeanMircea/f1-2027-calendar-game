@@ -101,8 +101,6 @@
   var slots = { d1: null, d2: null, d3: null, c: null };   // the team on screen
   var saved = { d1: null, d2: null, d3: null, c: null };   // the team the server has
   var preview = null;          // { ok, events, log, meta, subsOut } for the transfer preview
-  var driverTiles = {};
-  var conButtons = {};
   var busy = false;
   var timer = null;
   var currentView = "garage";
@@ -164,14 +162,17 @@
     });
   }
 
-  function makeTile(a) {
-    var tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "tile";
-    tile.style.setProperty("--team", teamColor(a.team));
+  // ---------- cards: the market of drivers and constructors ----------
+
+  var cards = {};              // asset_id -> { root, open, quick, portrait, hover }
+  var lastSpent = null;
+  var lastPreviewCar = "";
+  var openerOf = null;
+
+  function buildPortrait(code) {
     var portrait = el("span", "tile-portrait");
     var all = window.LO_PORTRAITS || {};
-    var photo = all[String(a.code || "").toLowerCase()] || null;
+    var photo = all[String(code || "").toLowerCase()] || null;
     function placeholder() { portrait.textContent = ""; portrait.innerHTML = SILHOUETTE; }
     if (photo) {
       var img = document.createElement("img");
@@ -181,27 +182,83 @@
       img.onerror = placeholder;
       portrait.appendChild(img);
     } else { placeholder(); }
-    tile.appendChild(portrait);
-    if (a.car_number) { tile.appendChild(el("span", "tile-number", String(a.car_number))); }
+    return portrait;
+  }
+
+  function thumbFor(a) {
+    var thumb = el("span", "mk-thumb" + (a.kind === "constructor" ? " is-car" : ""));
+    if (a.kind === "constructor") {
+      if (window.LO_CAR) { thumb.appendChild(window.LO_CAR.element(a.team, { label: "" })); }
+    } else {
+      thumb.appendChild(buildPortrait(a.code));
+    }
+    return thumb;
+  }
+
+  function teammateOf(a) {
+    var found = null;
+    (market.assets || []).forEach(function (x) {
+      if (!found && x.kind === "driver" && x.team === a.team && x.asset_id !== a.asset_id && x.selectable) { found = x; }
+    });
+    return found;
+  }
+
+  function constructorOf(a) {
+    var found = null;
+    (market.assets || []).forEach(function (x) { if (!found && x.kind === "constructor" && x.team === a.team) { found = x; } });
+    return found;
+  }
+
+  function makeCard(a) {
+    var root = el("div", "mk-card");
+    root.setAttribute("data-id", a.asset_id);
+    var open = document.createElement("button");
+    open.type = "button";
+    open.className = "tile mk-open";
+    open.style.setProperty("--team", teamColor(a.team));
+    open.setAttribute("aria-label", "Open the profile of " + a.name);
+    var portrait = buildPortrait(a.code);
+    var hover = el("span", "mk-hover");
+    portrait.appendChild(hover);
+    open.appendChild(portrait);
+    if (a.car_number) { open.appendChild(el("span", "tile-number", String(a.car_number))); }
     var info = el("span", "tile-info");
     info.appendChild(el("span", "tile-code", a.code));
     info.appendChild(el("span", "tile-name", a.name));
     info.appendChild(el("span", "tile-team", a.team));
     info.appendChild(el("span", "mk-price", money(a.price_tenths)));
-    tile.appendChild(info);
-    tile.addEventListener("click", function () { toggle(a.asset_id); });
-    return tile;
+    open.appendChild(info);
+    open.addEventListener("click", function () { openProfile(a.asset_id, open); });
+    var quick = el("button", "mk-quick", "Sign");
+    quick.type = "button";
+    quick.addEventListener("click", function () { toggle(a.asset_id, portrait); });
+    root.appendChild(open);
+    root.appendChild(quick);
+    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: portrait, hover: hover };
+    return root;
   }
 
-  function makeConstructor(a) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "mk-con";
-    b.style.setProperty("--team", teamColor(a.team));
-    b.appendChild(el("span", "mk-con-name", a.name));
-    b.appendChild(el("span", "mk-con-price", money(a.price_tenths)));
-    b.addEventListener("click", function () { toggle(a.asset_id); });
-    return b;
+  function makeConCard(a) {
+    var root = el("div", "mk-card mk-card-con");
+    root.setAttribute("data-id", a.asset_id);
+    var open = document.createElement("button");
+    open.type = "button";
+    open.className = "mk-con mk-open";
+    open.style.setProperty("--team", teamColor(a.team));
+    open.setAttribute("aria-label", "Open the profile of " + a.name);
+    var car = el("span", "mk-con-car");
+    if (window.LO_CAR) { car.appendChild(window.LO_CAR.element(a.team, { label: "" })); }
+    open.appendChild(car);
+    open.appendChild(el("span", "mk-con-name", a.name));
+    open.appendChild(el("span", "mk-con-price", money(a.price_tenths)));
+    open.addEventListener("click", function () { openProfile(a.asset_id, open); });
+    var quick = el("button", "mk-quick", "Sign");
+    quick.type = "button";
+    quick.addEventListener("click", function () { toggle(a.asset_id, car); });
+    root.appendChild(open);
+    root.appendChild(quick);
+    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: car, hover: null };
+    return root;
   }
 
   function build() {
@@ -209,17 +266,12 @@
     var cons = byId("mk-cons");
     drivers.textContent = "";
     cons.textContent = "";
-    driverTiles = {};
-    conButtons = {};
+    cards = {};
+    lastSpent = null;
+    lastPreviewCar = "";
     var list = market.assets || [];
-    sortByPrice(list.filter(function (a) { return a.kind === "driver"; })).forEach(function (a) {
-      driverTiles[a.asset_id] = makeTile(a);
-      drivers.appendChild(driverTiles[a.asset_id]);
-    });
-    sortByPrice(list.filter(function (a) { return a.kind === "constructor"; })).forEach(function (a) {
-      conButtons[a.asset_id] = makeConstructor(a);
-      cons.appendChild(conButtons[a.asset_id]);
-    });
+    sortByPrice(list.filter(function (a) { return a.kind === "driver"; })).forEach(function (a) { drivers.appendChild(makeCard(a)); });
+    sortByPrice(list.filter(function (a) { return a.kind === "constructor"; })).forEach(function (a) { cons.appendChild(makeConCard(a)); });
     byId("mk-pick").hidden = !isOpen();
     var closed = byId("mk-closed");
     closed.hidden = isOpen();
@@ -242,23 +294,81 @@
     return null;
   }
 
-  function toggle(id) {
-    if (!isOpen() || busy) { return; }
+  function firstFreeDriverSlot() {
+    var free = null;
+    ["d1", "d2", "d3"].forEach(function (s) { if (!free && !slots[s]) { free = s; } });
+    return free;
+  }
+
+  // can this asset be signed right now? (advice for the buttons: the server still decides when you save)
+  function canSign(id) {
     var a = assets[id];
-    if (!a) { return; }
-    var where = inTeam(id);
-    if (where) {
-      slots[where] = null;
-    } else if (a.kind === "constructor") {
-      slots.c = id;
-    } else {
-      var free = null;
-      ["d1", "d2", "d3"].forEach(function (s) { if (!free && !slots[s]) { free = s; } });
-      if (!free) { setMessage("error", "Your team already has three drivers. Remove one first."); return; }
-      slots[free] = id;
+    if (!a) { return { ok: false, reason: "Unknown signing." }; }
+    if (!isOpen()) { return { ok: false, reason: "The market is closed." }; }
+    var left = market.budget_tenths - total();
+    if (a.kind === "constructor") {
+      var swapLeft = left + (slots.c && assets[slots.c] ? assets[slots.c].price_tenths : 0);
+      if (a.price_tenths > swapLeft) { return { ok: false, reason: "Needs " + money(a.price_tenths - swapLeft) + " more budget." }; }
+      return { ok: true };
     }
+    if (!a.selectable) { return { ok: false, reason: "Not on the grid this weekend." }; }
+    if (!firstFreeDriverSlot()) { return { ok: false, reason: "Your team already has three drivers. Release one first." }; }
+    if (a.price_tenths > left) { return { ok: false, reason: "Needs " + money(a.price_tenths - left) + " more budget." }; }
+    return { ok: true };
+  }
+
+  function visibleRect(node) { return window.LO_FX ? window.LO_FX.rectOf(node) : null; }
+
+  // where a signed asset lands: its place in the garage preview, or its chip in the phone dock
+  function landingFor(slot) {
+    var thumb = document.querySelector('#mk-slots [data-slot="' + slot + '"] .mk-thumb');
+    if (visibleRect(thumb)) { return thumb; }
+    return document.querySelector('#mk-chips [data-slot="' + slot + '"]');
+  }
+
+  function sign(id, source) {
+    if (busy) { return; }
+    var a = assets[id];
+    var check = canSign(id);
+    if (!check.ok) { setMessage("error", check.reason); return; }
+    var slot = a.kind === "constructor" ? "c" : firstFreeDriverSlot();
+    var lifted = window.LO_FX ? window.LO_FX.lift(source) : null;      // copy of his portrait, where it is now
+    slots[slot] = id;
     setMessage("", "");
     refresh();
+    arrive(slot, lifted);
+  }
+
+  function arrive(slot, lifted) {
+    var target = landingFor(slot);
+    if (!lifted || !lifted.clone || !target) { if (lifted) { lifted.drop(); } return; }
+    var thumb = target;
+    thumb.style.visibility = "hidden";
+    lifted.go(visibleRect(target), { duration: 460 }).then(function () {
+      thumb.style.visibility = "";
+      if (window.LO_FX) { window.LO_FX.pop(thumb.closest(".mk-slot") || thumb); }
+    });
+  }
+
+  function release(id) {
+    if (busy) { return; }
+    var where = inTeam(id);
+    if (!where) { return; }
+    var thumb = document.querySelector('#mk-slots [data-slot="' + where + '"] .mk-thumb');
+    var lifted = window.LO_FX && visibleRect(thumb) ? window.LO_FX.lift(thumb) : null;
+    slots[where] = null;
+    setMessage("", "");
+    refresh();
+    if (lifted && lifted.clone) {
+      var card = cards[id];
+      var to = card ? visibleRect(card.portrait) : null;
+      lifted.go(to, { duration: 380, fade: true });
+    }
+  }
+
+  function toggle(id, source) {
+    if (!isOpen() || busy) { return; }
+    if (inTeam(id)) { release(id); } else { sign(id, source); }
   }
 
   // advice only: the number of slots that differ from the previous weekend's roster (see fantasy_transfer_count)
@@ -286,6 +396,64 @@
       used += 1;
     });
     return { used: used, first: false };
+  }
+
+  // ---------- the profile panel ----------
+
+  function openProfile(id, opener) {
+    var a = assets[id];
+    if (!a) { return; }
+    if (!window.LO_PROFILE) { toggle(id, opener); return; }
+    var picked = inTeam(id);
+    var check = picked ? { ok: true } : canSign(id);
+    var left = market.budget_tenths - total();
+    var facts = [];
+    var visual;
+    if (a.kind === "driver") {
+      visual = buildPortrait(a.code);
+      var mate = teammateOf(a);
+      var con = constructorOf(a);
+      facts.push(["Car number", a.car_number ? String(a.car_number) : "-"]);
+      facts.push(["Teammate", mate ? mate.code + " \u00b7 " + money(mate.price_tenths) : "none this weekend"]);
+      facts.push(["His constructor", con ? con.name + " \u00b7 " + money(con.price_tenths) : "-"]);
+      facts.push(["Seat in your team", picked ? (picked === "c" ? "Constructor" : "Driver " + picked.slice(1)) : "Not signed"]);
+    } else {
+      visual = window.LO_CAR ? window.LO_CAR.element(a.team, { label: "Car of " + a.name }) : document.createElement("span");
+      var mates = (market.assets || []).filter(function (x) { return x.kind === "driver" && x.team === a.team && x.selectable; });
+      facts.push(["Its drivers", mates.length ? mates.map(function (m) { return m.code + " \u00b7 " + money(m.price_tenths); }).join(", ") : "-"]);
+      facts.push(["Seat in your team", picked ? "Constructor" : "Not signed"]);
+    }
+    if (picked) {
+      facts.push(["If you release", "+" + money(a.price_tenths) + ": " + money(left + a.price_tenths) + " left"]);
+    } else {
+      var after = left - a.price_tenths + (a.kind === "constructor" && slots.c && assets[slots.c] ? assets[slots.c].price_tenths : 0);
+      facts.push(["After signing", after >= 0 ? money(after) + " left" : "needs " + money(-after) + " more"]);
+    }
+    var note = !isOpen() ? "The market is closed: you can look, but not sign." : (picked || check.ok ? "" : check.reason);
+    LO_PROFILE.open({
+      kind: a.kind, code: a.kind === "driver" ? a.code : "", name: a.name, team: a.team, color: teamColor(a.team),
+      visual: visual, number: a.kind === "driver" ? a.car_number : null, price: money(a.price_tenths), facts: facts, note: note,
+      action: picked ? { label: a.kind === "driver" ? "Release driver" : "Release constructor", kind: "release", disabled: !isOpen() }
+        : { label: a.kind === "driver" ? "Sign driver" : "Sign constructor", kind: "sign", disabled: !check.ok },
+      opener: opener,
+      onAction: function (rect, visualNode) {
+        if (picked) { release(id); } else { sign(id, visualNode); }
+      }
+    });
+  }
+
+  // ---------- drawing the Market tab ----------
+
+  function hoverText(a, left, picked) {
+    var mate = a.kind === "driver" ? teammateOf(a) : null;
+    var parts = [];
+    if (mate) { parts.push("Teammate " + mate.code + " \u00b7 " + money(mate.price_tenths)); }
+    if (picked) { parts.push("In your team"); }
+    else {
+      var after = left - a.price_tenths;
+      parts.push(after >= 0 ? "After signing " + money(after) + " left" : "Needs " + money(-after) + " more");
+    }
+    return parts.join("\n");
   }
 
   function refresh() {
@@ -327,9 +495,14 @@
     var budgetBox = byId("mk-budget");
     budgetBox.hidden = false;
     budgetBox.classList.toggle("is-over", over);
-    byId("mk-spent").textContent = money(spent);
+    var spentEl = byId("mk-spent");
+    if (window.LO_FX && lastSpent !== null && lastSpent !== spent) { window.LO_FX.count(spentEl, lastSpent, spent, money); }
+    else { spentEl.textContent = money(spent); }
+    lastSpent = spent;
     byId("mk-of").textContent = "of " + money(budget);
-    byId("mk-left").textContent = over ? "Over budget by " + money(-left) : money(left) + " left";
+    var leftText = over ? "Over budget by " + money(-left) : money(left) + " left";
+    byId("mk-left").textContent = leftText;
+    byId("mk-dock-left").textContent = leftText;
     byId("mk-fill").style.width = Math.min(100, Math.round(spent / budget * 100)) + "%";
 
     // transfers
@@ -349,55 +522,75 @@
       if (extra > 0) { tEl.classList.add("is-penalty"); }
     }
 
-    // slots
+    // the garage preview: car, four slots, and the chips of the phone dock
+    var carHost = byId("mk-preview-car");
+    var conAsset = slots.c ? assets[slots.c] : null;
+    var carKey = conAsset ? conAsset.asset_id : "none";
+    if (carKey !== lastPreviewCar) {
+      lastPreviewCar = carKey;
+      carHost.textContent = "";
+      carHost.classList.toggle("is-empty", !conAsset);
+      carHost.style.setProperty("--team", conAsset ? teamColor(conAsset.team) : "#4a4f57");
+      if (window.LO_CAR) { carHost.appendChild(window.LO_CAR.element(conAsset ? conAsset.team : "", { label: conAsset ? "Car of " + conAsset.name : "No constructor signed yet" })); }
+    }
     var host = byId("mk-slots");
     host.textContent = "";
+    var chips = byId("mk-chips");
+    chips.textContent = "";
     var labels = { d1: "Driver 1", d2: "Driver 2", d3: "Driver 3", c: "Constructor" };
     SLOTS.forEach(function (s) {
       var a = slots[s] ? assets[slots[s]] : null;
       var li = el("li", "mk-slot" + (a ? " is-filled" : ""));
-      li.appendChild(el("span", "mk-slot-label", labels[s]));
+      li.setAttribute("data-slot", s);
+      var chip = el("li", "mk-chip" + (a ? " is-filled" : ""));
+      chip.setAttribute("data-slot", s);
       if (a) {
         li.style.setProperty("--team", teamColor(a.team));
-        li.appendChild(el("span", "mk-slot-name", a.kind === "driver" ? a.code + " " + String(a.name).split(" ").slice(-1)[0] : a.name));
-        li.appendChild(el("span", "mk-slot-price", money(a.price_tenths)));
+        chip.style.setProperty("--team", teamColor(a.team));
+        li.appendChild(thumbFor(a));
+        chip.appendChild(thumbFor(a));
+        var text = el("span", "mk-slot-text");
+        text.appendChild(el("span", "mk-slot-label", labels[s]));
+        text.appendChild(el("span", "mk-slot-name", a.kind === "driver" ? a.code + " " + String(a.name).split(" ").slice(-1)[0] : a.name));
+        text.appendChild(el("span", "mk-slot-price", money(a.price_tenths)));
+        li.appendChild(text);
         if (open) {
           var rm = el("button", "mk-slot-remove", "\u00d7");
           rm.type = "button";
-          rm.setAttribute("aria-label", "Remove " + a.name);
-          rm.addEventListener("click", function () { toggle(a.asset_id); });
+          rm.setAttribute("aria-label", "Release " + a.name);
+          rm.addEventListener("click", function () { release(a.asset_id); });
           li.appendChild(rm);
         }
       } else {
-        li.appendChild(el("span", "mk-slot-name", "Empty"));
+        li.appendChild(el("span", "mk-thumb is-empty"));
+        var textE = el("span", "mk-slot-text");
+        textE.appendChild(el("span", "mk-slot-label", labels[s]));
+        textE.appendChild(el("span", "mk-slot-name", "Empty"));
+        li.appendChild(textE);
+        chip.appendChild(el("span", "mk-thumb is-empty"));
       }
       host.appendChild(li);
+      chips.appendChild(chip);
     });
 
-    // tiles
+    // the cards of the market
     var drivers = ["d1", "d2", "d3"].filter(function (s) { return slots[s]; }).length;
-    var full = drivers >= 3;
-    Object.keys(driverTiles).forEach(function (id) {
+    Object.keys(cards).forEach(function (id) {
       var a = assets[id];
+      var card = cards[id];
       var picked = !!inTeam(id);
-      var unaffordable = !picked && a.price_tenths > left;
-      var tile = driverTiles[id];
-      tile.classList.toggle("is-selected", picked);
-      tile.classList.toggle("is-unaffordable", unaffordable);
-      tile.disabled = !open || busy || (!picked && (!a.selectable || full || unaffordable));
-      tile.setAttribute("aria-pressed", picked ? "true" : "false");
-      tile.title = !picked && unaffordable ? "Not enough budget left" : (!a.selectable && !picked ? "Not on the grid" : "");
-    });
-    Object.keys(conButtons).forEach(function (id) {
-      var a = assets[id];
-      var picked = slots.c === id;
-      var swapLeft = left + (slots.c && assets[slots.c] ? assets[slots.c].price_tenths : 0);
-      var unaffordable = !picked && a.price_tenths > swapLeft;
-      var b = conButtons[id];
-      b.classList.toggle("is-selected", picked);
-      b.classList.toggle("is-unaffordable", unaffordable);
-      b.disabled = !open || busy || (!picked && unaffordable);
-      b.setAttribute("aria-pressed", picked ? "true" : "false");
+      var check = picked ? { ok: true } : canSign(id);
+      var unaffordable = !picked && /budget/.test(check.reason || "");
+      card.root.classList.toggle("is-picked", picked);
+      card.open.classList.toggle("is-selected", picked);
+      card.open.classList.toggle("is-unaffordable", unaffordable);
+      card.quick.textContent = picked ? "Release" : "Sign";
+      card.quick.classList.toggle("is-release", picked);
+      card.quick.disabled = !open || busy || (!picked && !check.ok);
+      card.quick.setAttribute("aria-pressed", picked ? "true" : "false");
+      card.quick.title = !picked && !check.ok ? (check.reason || "") : "";
+      card.quick.setAttribute("aria-label", (picked ? "Release " : "Sign ") + a.name);
+      if (card.hover) { card.hover.textContent = hoverText(a, left, picked); }
     });
     var dc = byId("mk-dcount");
     dc.textContent = drivers + " / 3";
@@ -410,14 +603,14 @@
     var changed = !sameSlots(slots, saved);
     var statusEl = byId("mk-status");
     var saveBtn = byId("mk-save");
-    var kind = "", text = "";
-    if (!open) { kind = "locked"; text = "Market closed"; }
-    else if (over) { kind = "locked"; text = "Over budget"; }
-    else if (changed) { kind = "ready"; text = "Unsaved changes"; }
-    else if (SLOTS.some(function (s) { return saved[s]; })) { kind = "saved"; text = "Saved"; }
-    else { kind = "ready"; text = "Pick your team"; }
+    var kind = "", textS = "";
+    if (!open) { kind = "locked"; textS = "Market closed"; }
+    else if (over) { kind = "locked"; textS = "Over budget"; }
+    else if (changed) { kind = "ready"; textS = "Unsaved changes"; }
+    else if (SLOTS.some(function (s) { return saved[s]; })) { kind = "saved"; textS = "Saved"; }
+    else { kind = "ready"; textS = "Pick your team"; }
     statusEl.setAttribute("data-kind", kind);
-    statusEl.textContent = text;
+    statusEl.textContent = textS;
     saveBtn.disabled = !open || busy || over || !changed;
     saveBtn.textContent = busy ? "Saving..." : "Save team";
     byId("mk-reset").disabled = busy || !changed;
@@ -450,12 +643,16 @@
     return box;
   }
 
-  function garageTile(a, label) {
-    var tile = makeTile(a);
-    var clone = tile.cloneNode(true);       // no click handler: the garage only shows the team
-    clone.tabIndex = -1;
-    clone.setAttribute("aria-label", label + ": " + a.name + ", " + money(a.price_tenths));
-    return clone;
+  function garageTile(a, label) {                 // plain fallback, used only if market-garage.js did not load
+    var tile = el("div", "tile");
+    tile.style.setProperty("--team", teamColor(a.team));
+    tile.setAttribute("aria-label", label + ": " + a.name + ", " + money(a.price_tenths));
+    var info = el("span", "tile-info");
+    info.appendChild(el("span", "tile-code", a.code));
+    info.appendChild(el("span", "tile-name", a.name));
+    info.appendChild(el("span", "mk-price", money(a.price_tenths)));
+    tile.appendChild(info);
+    return tile;
   }
 
   // what the garage draws: the saved team and the numbers the database gave us (nothing is calculated here that the server decides)
@@ -566,6 +763,13 @@
   }
 
   byId("mk-go-market").addEventListener("click", function () { show("market"); });
+  byId("mk-preview-toggle").addEventListener("click", function () {
+    var box = byId("mk-preview");
+    var openNow = box.getAttribute("data-open") !== "true";
+    box.setAttribute("data-open", openNow ? "true" : "false");
+    this.setAttribute("aria-expanded", openNow ? "true" : "false");
+    this.textContent = openNow ? "Hide team" : "Show team";
+  });
   byId("mk-reset").addEventListener("click", function () {
     SLOTS.forEach(function (s) { slots[s] = saved[s]; });
     setMessage("", "");

@@ -19,7 +19,8 @@
   <link rel="stylesheet" href="leaderboard.css">
   <link rel="stylesheet" href="access-gate.css">
   <link rel="stylesheet" href="market.css"> <!-- NEW (Driver Market) -->
-  <link rel="stylesheet" href="market-garage.css"> <!-- NEW (Driver Market, Garage): load last -->
+  <link rel="stylesheet" href="market-garage.css"> <!-- NEW (Driver Market, Garage) -->
+  <link rel="stylesheet" href="market-market.css"> <!-- NEW (Driver Market, Market): load last -->
 </head>
 <body>
   <script src="site-nav.js"></script>
@@ -75,42 +76,54 @@
         </div>
       </section>
 
-      <!-- Market: pick and change your team -->
+      <!-- Market: sign drivers; your garage stays beside the market -->
       <section id="mk-view-market" aria-label="Market" hidden>
         <p class="placeholder" id="mk-rules"></p>
-
-        <div class="mk-budget" id="mk-budget" hidden>
-          <div class="mk-budget-row">
-            <p class="mk-budget-main"><span id="mk-spent"></span> <span class="mk-budget-of" id="mk-of"></span></p>
-            <p class="mk-budget-left" id="mk-left"></p>
-          </div>
-          <div class="mk-bar" aria-hidden="true"><span id="mk-fill"></span></div>
-          <p class="mk-transfers" id="mk-transfers"></p>
-        </div>
-
-        <ol class="mk-slots" id="mk-slots" aria-label="Your team on screen"></ol>
-
         <p class="placeholder" id="mk-closed" hidden></p>
-        <div id="mk-pick" hidden>
-          <div class="form-step">
-            <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
-            <p class="step-hint">Choose three different drivers. Teammates are allowed. Tap a chosen driver again to remove him.</p>
-            <div class="tile-grid" id="mk-drivers"></div>
-          </div>
-          <div class="form-step">
-            <h3>Constructor <span class="counter" id="mk-ccount"></span></h3>
-            <p class="step-hint">It scores the combined finishing points of its two drivers.</p>
-            <div class="mk-cons" id="mk-cons"></div>
-          </div>
-          <form id="mk-form" novalidate>
-            <div class="action-bar mk-actions">
-              <p class="pick-status" id="mk-status" role="status"></p>
-              <div class="mk-action-btns">
-                <button type="button" class="btn" id="mk-reset">Undo changes</button>
-                <button type="submit" class="btn btn-primary" id="mk-save">Save team</button>
-              </div>
+
+        <div class="mk-market" id="mk-pick" hidden>
+          <div class="mk-main">
+            <div class="form-step">
+              <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
+              <p class="step-hint">Tap a driver for his profile, or use Sign. Three different drivers, teammates allowed.</p>
+              <div class="tile-grid mk-grid" id="mk-drivers"></div>
             </div>
-          </form>
+            <div class="form-step">
+              <h3>Constructor <span class="counter" id="mk-ccount"></span></h3>
+              <p class="step-hint">It scores the combined finishing points of its two drivers.</p>
+              <div class="mk-cons" id="mk-cons"></div>
+            </div>
+          </div>
+
+          <aside class="mk-preview" id="mk-preview" data-open="false" aria-label="Your garage">
+            <button type="button" class="mk-preview-toggle" id="mk-preview-toggle" aria-expanded="false" aria-controls="mk-preview-body">Show team</button>
+            <form id="mk-form" novalidate>
+              <header class="mk-preview-head">
+                <h3>Your garage</h3>
+              </header>
+              <div class="mk-preview-body" id="mk-preview-body">
+                <div class="mk-preview-car" id="mk-preview-car"></div>
+                <ol class="mk-slots" id="mk-slots" aria-label="Your team on screen"></ol>
+                <div class="mk-budget" id="mk-budget" hidden>
+                  <div class="mk-budget-row">
+                    <p class="mk-budget-main"><span id="mk-spent"></span> <span class="mk-budget-of" id="mk-of"></span></p>
+                    <p class="mk-budget-left" id="mk-left"></p>
+                  </div>
+                  <div class="mk-bar" aria-hidden="true"><span id="mk-fill"></span></div>
+                  <p class="mk-transfers" id="mk-transfers"></p>
+                </div>
+              </div>
+              <div class="mk-preview-bar">
+                <ul class="mk-chips" id="mk-chips" aria-hidden="true"></ul>
+                <p class="mk-dock-left" id="mk-dock-left"></p>
+                <p class="pick-status" id="mk-status" role="status"></p>
+                <div class="mk-action-btns">
+                  <button type="button" class="btn" id="mk-reset">Undo</button>
+                  <button type="submit" class="btn btn-primary" id="mk-save">Save team</button>
+                </div>
+              </div>
+            </form>
+          </aside>
         </div>
       </section>
 
@@ -145,6 +158,8 @@
   <script src="portraits.js"></script>
   <script src="market-car.js"></script>
   <script src="market-garage.js"></script>
+  <script src="market-fx.js"></script>
+  <script src="market-profile.js"></script>
   <script src="market.js"></script>
   <script src="admin-link.js"></script>
 </body>
