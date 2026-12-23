@@ -162,4 +162,5 @@ body.mk-modal-open { overflow: hidden; }
 
 @media (max-width: 420px) {
   .mk-tabs .tab-ty { font-size: 1rem; letter-spacing: 0; }
+  .mk-preview-bar { grid-template-areas: "chips left" "status status" "btns btns"; }
 }
