@@ -400,13 +400,17 @@
 
   // ---------- the profile panel ----------
 
-  function openProfile(id, opener) {
+  function openProfile(id, opener, readOnly) {
     var a = assets[id];
     if (!a) { return; }
-    if (!window.LO_PROFILE) { toggle(id, opener); return; }
+    if (!window.LO_PROFILE) { if (!readOnly) { toggle(id, opener); } return; }
     var picked = inTeam(id);
+    if (readOnly) {
+      picked = null;
+      SLOTS.forEach(function (s) { if (saved[s] === id) { picked = s; } });
+    }
     var check = picked ? { ok: true } : canSign(id);
-    var left = market.budget_tenths - total();
+    var left = readOnly ? 0 : market.budget_tenths - total();
     var facts = [];
     var visual;
     if (a.kind === "driver") {
@@ -423,23 +427,28 @@
       facts.push(["Its drivers", mates.length ? mates.map(function (m) { return m.code + " \u00b7 " + money(m.price_tenths); }).join(", ") : "-"]);
       facts.push(["Seat in your team", picked ? "Constructor" : "Not signed"]);
     }
-    if (picked) {
-      facts.push(["If you release", "+" + money(a.price_tenths) + ": " + money(left + a.price_tenths) + " left"]);
-    } else {
-      var after = left - a.price_tenths + (a.kind === "constructor" && slots.c && assets[slots.c] ? assets[slots.c].price_tenths : 0);
-      facts.push(["After signing", after >= 0 ? money(after) + " left" : "needs " + money(-after) + " more"]);
+    if (!readOnly) {
+      if (picked) {
+        facts.push(["If you release", "+" + money(a.price_tenths) + ": " + money(left + a.price_tenths) + " left"]);
+      } else {
+        var after = left - a.price_tenths + (a.kind === "constructor" && slots.c && assets[slots.c] ? assets[slots.c].price_tenths : 0);
+        facts.push(["After signing", after >= 0 ? money(after) + " left" : "needs " + money(-after) + " more"]);
+      }
     }
-    var note = !isOpen() ? "The market is closed: you can look, but not sign." : (picked || check.ok ? "" : check.reason);
-    LO_PROFILE.open({
+    var note = readOnly ? "" : (!isOpen() ? "The market is closed: you can look, but not sign." : (picked || check.ok ? "" : check.reason));
+    var profile = {
       kind: a.kind, code: a.kind === "driver" ? a.code : "", name: a.name, team: a.team, color: teamColor(a.team),
       visual: visual, number: a.kind === "driver" ? a.car_number : null, price: money(a.price_tenths), facts: facts, note: note,
-      action: picked ? { label: a.kind === "driver" ? "Release driver" : "Release constructor", kind: "release", disabled: !isOpen() }
-        : { label: a.kind === "driver" ? "Sign driver" : "Sign constructor", kind: "sign", disabled: !check.ok },
-      opener: opener,
-      onAction: function (rect, visualNode) {
+      opener: opener
+    };
+    if (!readOnly) {
+      profile.action = picked ? { label: a.kind === "driver" ? "Release driver" : "Release constructor", kind: "release", disabled: !isOpen() }
+        : { label: a.kind === "driver" ? "Sign driver" : "Sign constructor", kind: "sign", disabled: !check.ok };
+      profile.onAction = function (rect, visualNode) {
         if (picked) { release(id); } else { sign(id, visualNode); }
-      }
-    });
+      };
+    }
+    LO_PROFILE.open(profile);
   }
 
   // ---------- drawing the Market tab ----------
@@ -676,6 +685,7 @@
     var open = isOpen();
     return {
       empty: count === 0,
+      unsaved: !sameSlots(slots, saved),
       emptyNote: open ? "Build your team in the market: three drivers and a constructor within " + money(market.budget_tenths) + "."
         : (market.state === "disabled" ? "The Driver Market is not open yet." : "No team to show while the market is closed."),
       eventName: market.event ? market.event.name : "",
@@ -761,6 +771,27 @@
     stats.appendChild(stat("Season points", myRow ? String(myRow.o_total) + (myRow.o_provisional ? " *" : "") : "0",
       myRank ? "rank " + myRank + " of " + boardSize : "no points yet"));
   }
+
+  var garageHost = byId("gx-root");
+  function openGarageProfile(target) {
+    if (!target || !target.closest) { return false; }
+    var seat = target.closest(".gx-seat:not(.is-open)");
+    var item = seat || target.closest(".gx-bay:not(.is-empty)");
+    if (!item || !garageHost.contains(item)) { return false; }
+    var id = seat ? saved[seat.getAttribute("data-slot")] : saved.c;
+    if (!id) { return false; }
+    openProfile(id, item, true);
+    return true;
+  }
+  garageHost.addEventListener("click", function (e) { openGarageProfile(e.target); });
+  garageHost.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") { return; }
+    var item = e.target && e.target.closest ? e.target.closest(".gx-seat:not(.is-open), .gx-bay:not(.is-empty)") : null;
+    if (item && garageHost.contains(item)) {
+      e.preventDefault();
+      item.click();
+    }
+  });
 
   byId("mk-go-market").addEventListener("click", function () { show("market"); });
   byId("mk-preview-toggle").addEventListener("click", function () {

@@ -77,7 +77,9 @@
     info.appendChild(el("span", "gx-seat-team", a.team));
     info.appendChild(el("span", "gx-seat-price", money(a.price_tenths)));
     li.appendChild(info);
-    li.setAttribute("aria-label", "Driver " + (index + 1) + ": " + a.name + ", " + a.team + ", " + money(a.price_tenths));
+    li.setAttribute("role", "button");
+    li.setAttribute("tabindex", "0");
+    li.setAttribute("aria-label", "Open profile of " + a.name + ", driver " + (index + 1) + ", " + a.team + ", " + money(a.price_tenths));
     return li;
   }
 
@@ -85,6 +87,11 @@
     var c = model.constructor;
     var section = el("section", "gx-bay" + (c ? "" : " is-empty"));
     section.style.setProperty("--team", c ? color(c.team) : "#4a4f57");
+    if (c) {
+      section.setAttribute("role", "button");
+      section.setAttribute("tabindex", "0");
+      section.setAttribute("aria-label", "Open profile of " + c.name + ", constructor, " + money(c.price_tenths));
+    }
     section.appendChild(el("div", "gx-bay-light"));
     section.appendChild(el("div", "gx-bay-floor"));
     var wrap = el("div", "gx-car-wrap");
@@ -249,7 +256,7 @@
   // ---------- public ----------
 
   function structure(model) {
-    return JSON.stringify([model.empty, model.emptyNote, model.eventName, model.budgetTenths, model.spentTenths,
+    return JSON.stringify([model.empty, model.unsaved, model.emptyNote, model.eventName, model.budgetTenths, model.spentTenths,
       model.constructor ? [model.constructor.name, model.constructor.price_tenths, (model.constructor.mates || []).join(",")] : null,
       model.drivers.map(function (d) { return d.asset ? d.asset.asset_id : null; }),
       model.transfers ? [model.transfers.first, model.transfers.used, model.transfers.free] : null]);
@@ -260,6 +267,12 @@
     if (host.firstChild && sig === lastStructure) { renderStats(model); return; }
     lastStructure = sig;
     root = el("div", "gx" + (model.empty ? " is-empty" : ""));
+    if (model.unsaved || !model.empty) {
+      var status = el("p", "gx-team-status" + (model.unsaved ? " is-unsaved" : ""),
+        model.unsaved ? "Unsaved changes in Market" : "Saved team");
+      status.setAttribute("role", "status");
+      root.appendChild(status);
+    }
     root.appendChild(bay(model));
 
     var lineup = el("ol", "gx-lineup");
