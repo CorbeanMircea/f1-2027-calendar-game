@@ -83,15 +83,25 @@
 
         <div class="mk-market" id="mk-pick" hidden>
           <div class="mk-main">
+            <div class="mk-tools" role="search" aria-label="Find drivers and constructors">
+              <div class="field mk-tools-search"><label for="mk-q">Search name or team</label><input type="search" id="mk-q" autocomplete="off" enterkeyhint="search"></div>
+              <div class="field"><label for="mk-sort">Sort by</label>
+                <select id="mk-sort"><option value="desc">Price: high to low</option><option value="asc">Price: low to high</option></select></div>
+              <label class="mk-check"><input type="checkbox" id="mk-f-afford"> Affordable</label>
+              <label class="mk-check"><input type="checkbox" id="mk-f-unsigned"> Unsigned</label>
+              <p class="mk-tools-count" id="mk-tools-count" role="status" tabindex="-1"></p>
+            </div>
             <div class="form-step">
               <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
               <p class="step-hint">Tap a driver for his profile, or use Sign. Three different drivers, teammates allowed.</p>
               <div class="tile-grid mk-grid" id="mk-drivers"></div>
+              <p class="placeholder" id="mk-drivers-none" hidden>No drivers match your search and filters.</p>
             </div>
             <div class="form-step">
               <h3>Constructor <span class="counter" id="mk-ccount"></span></h3>
               <p class="step-hint">It scores the combined finishing points of its two drivers.</p>
               <div class="mk-cons" id="mk-cons"></div>
+              <p class="placeholder" id="mk-cons-none" hidden>No constructors match your search and filters.</p>
             </div>
           </div>
 

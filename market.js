@@ -155,9 +155,15 @@
 
   function isOpen() { return !!market && market.state === "open"; }
 
+  var qEl = byId("mk-q");
+  var sortEl = byId("mk-sort");
+  var affordEl = byId("mk-f-afford");
+  var unsignedEl = byId("mk-f-unsigned");
+
   function sortByPrice(list) {
+    var dir = sortEl.value === "asc" ? -1 : 1;
     return list.slice().sort(function (a, b) {
-      if (b.price_tenths !== a.price_tenths) { return b.price_tenths - a.price_tenths; }
+      if (b.price_tenths !== a.price_tenths) { return dir * (b.price_tenths - a.price_tenths); }
       return String(a.name).localeCompare(String(b.name));
     });
   }
@@ -260,6 +266,60 @@
     cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: car, hover: null };
     return root;
   }
+
+  // ---------- search, filters and sort (they only change what is shown, never the team) ----------
+
+  function plain(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  // "Affordable" looks at the money only, not at free seats. A signed card is already paid for.
+  function affordable(a) {
+    if (inTeam(a.asset_id)) { return true; }
+    if (a.kind === "driver" && !a.selectable) { return false; }
+    var left = market.budget_tenths - total();
+    if (a.kind === "constructor" && slots.c && assets[slots.c]) { left += assets[slots.c].price_tenths; }
+    return a.price_tenths <= left;
+  }
+
+  function matches(a) {
+    var q = plain(qEl.value).trim();
+    if (q && plain(a.name + " " + a.team + " " + (a.code || "")).indexOf(q) === -1) { return false; }
+    if (unsignedEl.checked && inTeam(a.asset_id)) { return false; }
+    return !affordEl.checked || affordable(a);
+  }
+
+  function applyFilters() {
+    var shown = { driver: 0, constructor: 0 };
+    var all = 0;
+    var focused = document.activeElement;
+    var lostFocus = false;
+    Object.keys(cards).forEach(function (id) {
+      var ok = matches(assets[id]);
+      if (!ok && cards[id].root.contains(focused)) { lostFocus = true; }
+      cards[id].root.hidden = !ok;
+      all += 1;
+      if (ok) { shown[assets[id].kind] += 1; }
+    });
+    byId("mk-drivers-none").hidden = shown.driver > 0;
+    byId("mk-cons-none").hidden = shown.constructor > 0;
+    var countEl = byId("mk-tools-count");
+    var text = "Showing " + (shown.driver + shown.constructor) + " of " + all;
+    if (countEl.textContent !== text) { countEl.textContent = text; }   // announce only real changes
+    if (lostFocus) { countEl.focus({ preventScroll: true }); }
+  }
+
+  function reorder() {
+    var list = (market && market.assets) || [];
+    sortByPrice(list).forEach(function (a) {
+      var card = cards[a.asset_id];
+      if (card) { card.root.parentNode.appendChild(card.root); }
+    });
+  }
+
+  qEl.addEventListener("input", function () { if (market) { applyFilters(); } });
+  [affordEl, unsignedEl].forEach(function (n) { n.addEventListener("change", function () { if (market) { applyFilters(); } }); });
+  sortEl.addEventListener("change", reorder);
 
   function build() {
     var drivers = byId("mk-drivers");
@@ -607,6 +667,8 @@
     var cc = byId("mk-ccount");
     cc.textContent = (slots.c ? 1 : 0) + " / 1";
     cc.classList.toggle("done", !!slots.c);
+
+    applyFilters();
 
     // status line and save button
     var changed = !sameSlots(slots, saved);
