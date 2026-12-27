@@ -1,8 +1,9 @@
 // Lights Out: the driver / constructor profile panel of the Driver Market. A modal dialog (a bottom sheet on phones) that shows
 // what we really know about a signing and lets you sign or release him. It draws what market.js gives it and calls back:
 //   LO_PROFILE.open({ kind, code, name, team, color, visual, number, price, facts: [[label, value], ...], note,
+//                     stats: { title, rows: [[label, value], ...], note },
 //                     action: { label, kind: "sign" | "release", disabled }, opener, onAction(rect), onClose() })
-// The empty #mk-pf-stats block is reserved for the statistics of phase M2.
+// The #mk-pf-stats block shows the past season figures; it stays hidden when no stats are given.
 (function () {
   "use strict";
 
@@ -88,7 +89,19 @@
 
     var stats = el("div", "mk-pf-stats");
     stats.id = "mk-pf-stats";
-    stats.hidden = true;
+    stats.hidden = !spec.stats;
+    if (spec.stats) {
+      stats.appendChild(el("h3", "mk-pf-stats-title", spec.stats.title));
+      var statList = el("dl", "mk-pf-facts");
+      (spec.stats.rows || []).forEach(function (f) {
+        var row = el("div", "mk-pf-fact");
+        row.appendChild(el("dt", "", f[0]));
+        row.appendChild(el("dd", "", f[1]));
+        statList.appendChild(row);
+      });
+      stats.appendChild(statList);
+      if (spec.stats.note) { stats.appendChild(el("p", "placeholder", spec.stats.note)); }
+    }
     body.appendChild(stats);
 
     if (spec.note) { body.appendChild(el("p", "mk-pf-note", spec.note)); }

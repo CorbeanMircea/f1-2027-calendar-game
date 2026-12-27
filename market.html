@@ -86,9 +86,10 @@
             <div class="mk-tools" role="search" aria-label="Find drivers and constructors">
               <div class="field mk-tools-search"><label for="mk-q">Search name or team</label><input type="search" id="mk-q" autocomplete="off" enterkeyhint="search"></div>
               <div class="field"><label for="mk-sort">Sort by</label>
-                <select id="mk-sort"><option value="desc">Price: high to low</option><option value="asc">Price: low to high</option></select></div>
+                <select id="mk-sort"><option value="desc">Price: high to low</option><option value="asc">Price: low to high</option><option value="ptsdesc" disabled>2026 points: high to low</option><option value="ptsasc" disabled>2026 points: low to high</option></select></div>
               <label class="mk-check"><input type="checkbox" id="mk-f-afford"> Affordable</label>
               <label class="mk-check"><input type="checkbox" id="mk-f-unsigned"> Unsigned</label>
+              <p class="placeholder mk-stats-failed" id="mk-stats-failed" hidden>The 2026 points could not be loaded, so sorting by points is off.</p>
               <p class="mk-tools-count" id="mk-tools-count" role="status" tabindex="-1"></p>
             </div>
             <div class="form-step">

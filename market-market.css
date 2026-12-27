@@ -19,6 +19,10 @@ body.mk-modal-open { overflow: hidden; }
 .mk-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--yellow); }
 .mk-tools-count { flex: 1 0 100%; margin: 0; color: var(--muted); }
 .mk-card[hidden] { display: none; }
+.mk-stats-failed { flex: 1 0 100%; margin: 0; }
+.mk-pts { display: none; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.mk-market.is-by-points .mk-pts { display: block; }
+.mk-pf-stats-title { margin: 10px 0 0; font-size: 1.1rem; text-transform: uppercase; }
 
 /* ----- the cards ----- */
 .mk-card { position: relative; display: grid; min-width: 0; }

@@ -160,9 +160,62 @@
   var affordEl = byId("mk-f-afford");
   var unsignedEl = byId("mk-f-unsigned");
 
-  function sortByPrice(list) {
-    var dir = sortEl.value === "asc" ? -1 : 1;
+  // ---------- the 2026 season figures (a static file: data/stats-2026.json) ----------
+
+  var stats = null;            // null until the file has loaded, or if it could not be loaded
+  var statsFailed = false;
+
+  function statsOf(a) {
+    if (!stats) { return null; }
+    var group = a.kind === "driver" ? stats.drivers : stats.constructors;
+    var key = a.kind === "driver" ? a.code : a.team;
+    return Object.prototype.hasOwnProperty.call(group, key) ? group[key] : null;
+  }
+
+  function fillPoints(node, a) {
+    var s = statsOf(a);
+    node.textContent = s ? s.points + " pts in 2026" : "No 2026 points";
+  }
+
+  function loadStats() {
+    return window.fetch("data/stats-2026.json").then(function (r) {
+      if (!r.ok) { throw new Error("stats " + r.status); }
+      return r.json();
+    }).then(function (data) {
+      if (!data || !data.drivers || !data.constructors) { throw new Error("stats format"); }
+      stats = data;
+      Array.prototype.forEach.call(sortEl.options, function (o) { o.disabled = false; });
+      Object.keys(cards).forEach(function (id) { fillPoints(cards[id].points, assets[id]); });
+    }).catch(function () {
+      statsFailed = true;
+      byId("mk-stats-failed").hidden = false;
+    });
+  }
+
+  function statsBlock(a) {
+    var title = "2026 season";
+    var s = statsOf(a);
+    if (!s) {
+      return { title: title, rows: [], note: stats ? "No 2026 figures for " + a.name + "." :
+        statsFailed ? "The 2026 figures could not be loaded." : "The 2026 figures are still loading. Open the profile again in a moment." };
+    }
+    var rows = [["Championship position", "P" + s.position], ["Points", String(s.points)]];
+    if (a.kind === "driver") { rows.push(["Wins", String(s.wins)], ["Podiums", String(s.podiums)]); }
+    return { title: title, rows: rows, note: "" };
+  }
+
+  // the order of the cards: by price or by 2026 points; assets without figures go last
+  function sortList(list) {
+    var byPoints = sortEl.value.indexOf("pts") === 0;
+    var dir = /asc$/.test(sortEl.value) ? -1 : 1;
     return list.slice().sort(function (a, b) {
+      if (byPoints) {
+        var x = statsOf(a), y = statsOf(b);
+        if (!x !== !y) { return x ? -1 : 1; }
+        if (x && x.points !== y.points) { return dir * (y.points - x.points); }
+        if (b.price_tenths !== a.price_tenths) { return b.price_tenths - a.price_tenths; }
+        return String(a.name).localeCompare(String(b.name));
+      }
       if (b.price_tenths !== a.price_tenths) { return dir * (b.price_tenths - a.price_tenths); }
       return String(a.name).localeCompare(String(b.name));
     });
@@ -233,6 +286,9 @@
     info.appendChild(el("span", "tile-name", a.name));
     info.appendChild(el("span", "tile-team", a.team));
     info.appendChild(el("span", "mk-price", money(a.price_tenths)));
+    var points = el("span", "mk-pts");
+    fillPoints(points, a);
+    info.appendChild(points);
     open.appendChild(info);
     open.addEventListener("click", function () { openProfile(a.asset_id, open); });
     var quick = el("button", "mk-quick", "Sign");
@@ -240,7 +296,7 @@
     quick.addEventListener("click", function () { toggle(a.asset_id, portrait); });
     root.appendChild(open);
     root.appendChild(quick);
-    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: portrait, hover: hover };
+    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: portrait, hover: hover, points: points };
     return root;
   }
 
@@ -257,13 +313,16 @@
     open.appendChild(car);
     open.appendChild(el("span", "mk-con-name", a.name));
     open.appendChild(el("span", "mk-con-price", money(a.price_tenths)));
+    var points = el("span", "mk-pts");
+    fillPoints(points, a);
+    open.appendChild(points);
     open.addEventListener("click", function () { openProfile(a.asset_id, open); });
     var quick = el("button", "mk-quick", "Sign");
     quick.type = "button";
     quick.addEventListener("click", function () { toggle(a.asset_id, car); });
     root.appendChild(open);
     root.appendChild(quick);
-    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: car, hover: null };
+    cards[a.asset_id] = { root: root, open: open, quick: quick, portrait: car, hover: null, points: points };
     return root;
   }
 
@@ -311,7 +370,8 @@
 
   function reorder() {
     var list = (market && market.assets) || [];
-    sortByPrice(list).forEach(function (a) {
+    byId("mk-pick").classList.toggle("is-by-points", sortEl.value.indexOf("pts") === 0);
+    sortList(list).forEach(function (a) {
       var card = cards[a.asset_id];
       if (card) { card.root.parentNode.appendChild(card.root); }
     });
@@ -330,8 +390,8 @@
     lastSpent = null;
     lastPreviewCar = "";
     var list = market.assets || [];
-    sortByPrice(list.filter(function (a) { return a.kind === "driver"; })).forEach(function (a) { drivers.appendChild(makeCard(a)); });
-    sortByPrice(list.filter(function (a) { return a.kind === "constructor"; })).forEach(function (a) { cons.appendChild(makeConCard(a)); });
+    sortList(list.filter(function (a) { return a.kind === "driver"; })).forEach(function (a) { drivers.appendChild(makeCard(a)); });
+    sortList(list.filter(function (a) { return a.kind === "constructor"; })).forEach(function (a) { cons.appendChild(makeConCard(a)); });
     byId("mk-pick").hidden = !isOpen();
     var closed = byId("mk-closed");
     closed.hidden = isOpen();
@@ -499,7 +559,7 @@
     var profile = {
       kind: a.kind, code: a.kind === "driver" ? a.code : "", name: a.name, team: a.team, color: teamColor(a.team),
       visual: visual, number: a.kind === "driver" ? a.car_number : null, price: money(a.price_tenths), facts: facts, note: note,
-      opener: opener
+      stats: statsBlock(a), opener: opener
     };
     if (!readOnly) {
       profile.action = picked ? { label: a.kind === "driver" ? "Release driver" : "Release constructor", kind: "release", disabled: !isOpen() }
@@ -1061,6 +1121,7 @@
 
   function tick() { if (market && !content.hidden) { refresh(); } }
 
+  loadStats();
   client.auth.getSession().then(function (r) {
     var session = r.data && r.data.session;
     if (!session) {
