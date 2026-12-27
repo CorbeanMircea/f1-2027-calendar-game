@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "season": 2026,
+    "retrieved": "2026-12-28",
+    "after": "Abu Dhabi Grand Prix (final round), including Norris's 5-second penalty; McLaren's request for review was rejected",
+    "sources": {
+      "positionsAndPoints": "https://www.planetf1.com/news/f1-championship-standings-2026-abu-dhabi-grand-prix",
+      "winsAndPodiums": "https://tiposi.io/standings",
+      "mercedesPoints": "https://www.gpblog.com/en/news/final-2026-f1-standings-reshuffled-after-norris-receives-penalty"
+    },
+    "notes": [
+      "Mercedes is 736 (gpblog and the sum of its drivers); PlanetF1 lists 734.",
+      "A driver's points include points scored for any team in 2026, so they need not add up to the 2027 team's total.",
+      "Wins and podiums are from one source."
+    ]
+  },
+  "drivers": {
+    "ANT": {"position": 1, "points": 442, "wins": 10, "podiums": 18},
+    "VER": {"position": 2, "points": 341, "wins": 5, "podiums": 14},
+    "RUS": {"position": 3, "points": 294, "wins": 3, "podiums": 9},
+    "NOR": {"position": 4, "points": 284, "wins": 3, "podiums": 7},
+    "HAM": {"position": 5, "points": 283, "wins": 1, "podiums": 7},
+    "LEC": {"position": 6, "points": 262, "wins": 1, "podiums": 6},
+    "PIA": {"position": 7, "points": 200, "wins": 0, "podiums": 5},
+    "HAD": {"position": 8, "points": 130, "wins": 0, "podiums": 3},
+    "LAW": {"position": 9, "points": 91, "wins": 0, "podiums": 0},
+    "GAS": {"position": 10, "points": 54, "wins": 0, "podiums": 0},
+    "LIN": {"position": 11, "points": 38, "wins": 0, "podiums": 0},
+    "COL": {"position": 12, "points": 35, "wins": 0, "podiums": 0},
+    "BEA": {"position": 13, "points": 24, "wins": 0, "podiums": 0},
+    "BOR": {"position": 14, "points": 15, "wins": 0, "podiums": 0},
+    "HUL": {"position": 15, "points": 14, "wins": 0, "podiums": 0},
+    "SAI": {"position": 16, "points": 11, "wins": 0, "podiums": 0},
+    "ALO": {"position": 18, "points": 7, "wins": 0, "podiums": 0},
+    "ALB": {"position": 19, "points": 5, "wins": 0, "podiums": 0},
+    "STR": {"position": 22, "points": 0, "wins": 0, "podiums": 0},
+    "BOT": {"position": 23, "points": 0, "wins": 0, "podiums": 0},
+    "PER": {"position": 24, "points": 0, "wins": 0, "podiums": 0},
+    "CAM": {"position": 25, "points": 0, "wins": 0, "podiums": 0}
+  },
+  "constructors": {
+    "Mercedes": {"position": 1, "points": 736},
+    "Ferrari": {"position": 2, "points": 545},
+    "Red Bull": {"position": 3, "points": 485},
+    "McLaren": {"position": 4, "points": 484},
+    "Racing Bulls": {"position": 5, "points": 116},
+    "Alpine": {"position": 6, "points": 89},
+    "Haas": {"position": 7, "points": 32},
+    "Audi": {"position": 8, "points": 29},
+    "Williams": {"position": 9, "points": 16},
+    "Aston Martin": {"position": 10, "points": 7},
+    "Cadillac": {"position": 11, "points": 0}
+  }
+}
