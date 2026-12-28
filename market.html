@@ -86,12 +86,23 @@
             <div class="mk-tools" role="search" aria-label="Find drivers and constructors">
               <div class="field mk-tools-search"><label for="mk-q">Search name or team</label><input type="search" id="mk-q" autocomplete="off" enterkeyhint="search"></div>
               <div class="field"><label for="mk-sort">Sort by</label>
-                <select id="mk-sort"><option value="desc">Price: high to low</option><option value="asc">Price: low to high</option><option value="ptsdesc" disabled>2026 points: high to low</option><option value="ptsasc" disabled>2026 points: low to high</option></select></div>
+                <select id="mk-sort"><option value="desc">Price: high to low</option><option value="asc">Price: low to high</option><option value="newdesc" disabled>2027 points: high to low</option><option value="newasc" disabled>2027 points: low to high</option><option value="ptsdesc" disabled>2026 points: high to low</option><option value="ptsasc" disabled>2026 points: low to high</option></select></div>
               <label class="mk-check"><input type="checkbox" id="mk-f-afford"> Affordable</label>
               <label class="mk-check"><input type="checkbox" id="mk-f-unsigned"> Unsigned</label>
               <p class="placeholder mk-stats-failed" id="mk-stats-failed" hidden>The 2026 points could not be loaded, so sorting by points is off.</p>
               <p class="mk-tools-count" id="mk-tools-count" role="status" tabindex="-1"></p>
             </div>
+            <details class="mk-insight"><summary>Compare</summary>
+              <div class="mk-tools"><div class="field"><label for="mk-ca">First</label><select id="mk-ca"></select></div>
+                <div class="field"><label for="mk-cb">Second</label><select id="mk-cb"></select></div></div>
+              <div id="mk-cmp-out"></div>
+              <section class="mk-value-map" aria-labelledby="mk-map-heading">
+                <h3 id="mk-map-heading">Value Map</h3>
+                <div class="mk-tools"><div class="field"><label for="mk-map-year">Season</label><select id="mk-map-year"><option value="2027">2027 so far</option><option value="2026">2026 (last season)</option></select></div></div>
+                <p class="placeholder" id="mk-map-note">No approved 2027 results yet, so the value map starts on 2026.</p>
+                <div id="mk-map-out"></div>
+              </section>
+            </details>
             <div class="form-step">
               <h3>Drivers <span class="counter" id="mk-dcount"></span></h3>
               <p class="step-hint">Tap a driver for his profile, or use Sign. Three different drivers, teammates allowed.</p>
@@ -171,6 +182,7 @@
   <script src="market-garage.js"></script>
   <script src="market-fx.js"></script>
   <script src="market-profile.js"></script>
+  <script src="market-insight.js"></script>
   <script src="market.js"></script>
   <script src="admin-link.js"></script>
 </body>

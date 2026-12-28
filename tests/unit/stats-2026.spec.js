@@ -8,6 +8,10 @@ const stats = JSON.parse(read("data/stats-2026.json"));
 const sum = (list, key) => list.reduce((total, row) => total + row[key], 0);
 
 test.describe("2026 stats file", () => {
+  test("records the completed Grand Prix count for per-race averages", () => {
+    expect(stats.meta.raceCount).toBe(23);
+  });
+
   test("covers exactly the seeded 2027 drivers and teams", () => {
     const seed = read("supabase/maintenance/seed_2027_drivers.sql");
     const rows = [...seed.matchAll(/'2027-([A-Z]{3})', 2027, '[A-Z]{3}', '[^']+',\s*'([^']+)'/g)];

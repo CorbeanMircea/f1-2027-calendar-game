@@ -1,9 +1,11 @@
 {
   "meta": {
     "season": 2026,
+    "raceCount": 23,
     "retrieved": "2026-12-28",
     "after": "Abu Dhabi Grand Prix (final round), including Norris's 5-second penalty; McLaren's request for review was rejected",
     "sources": {
+      "calendar": "https://www.formula1.com/en/racing/2026",
       "positionsAndPoints": "https://www.planetf1.com/news/f1-championship-standings-2026-abu-dhabi-grand-prix",
       "winsAndPodiums": "https://tiposi.io/standings",
       "mercedesPoints": "https://www.gpblog.com/en/news/final-2026-f1-standings-reshuffled-after-norris-receives-penalty"
@@ -11,6 +13,7 @@
     "notes": [
       "Mercedes is 736 (gpblog and the sum of its drivers); PlanetF1 lists 734.",
       "A driver's points include points scored for any team in 2026, so they need not add up to the 2027 team's total.",
+      "Average points per Grand Prix uses all 23 races; sprint points are included in each season total.",
       "Wins and podiums are from one source."
     ]
   },
