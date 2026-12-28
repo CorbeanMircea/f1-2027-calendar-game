@@ -1030,6 +1030,7 @@
     Object.keys(views).forEach(function (k) {
       views[k].hidden = k !== view;
       tabs[k].setAttribute("aria-selected", k === view ? "true" : "false");
+      tabs[k].tabIndex = k === view ? 0 : -1;      // Tab reaches the open one, the arrows move between them
     });
     byId("mk-banner").hidden = !(view === "garage" || view === "market") || !market;
     setMessage("", "");
@@ -1038,6 +1039,16 @@
     if (view === "weekend") { loadWeekendPickers(); }
   }
   Object.keys(tabs).forEach(function (k) { tabs[k].addEventListener("click", function () { show(k); }); });
+  Object.keys(tabs).forEach(function (k, i, keys) {
+    tabs[k].addEventListener("keydown", function (e) {
+      var to = e.key === "ArrowRight" ? (i + 1) % keys.length : e.key === "ArrowLeft" ? (i + keys.length - 1) % keys.length :
+        e.key === "Home" ? 0 : e.key === "End" ? keys.length - 1 : -1;
+      if (to < 0) { return; }
+      e.preventDefault();
+      show(keys[to]);
+      tabs[keys[to]].focus();
+    });
+  });
 
   // ---------- leaderboard ----------
 
@@ -1195,7 +1206,7 @@
 
     (d.sessions || []).forEach(function (s) {
       var box = el("section", "mk-bd-sess");
-      var h = document.createElement("h4");
+      var h = document.createElement("h2");
       h.appendChild(el("span", "", TYPE_LABEL[s.type] || s.type));
       h.appendChild(el("span", "", s.approved ? s.points + " pts" : "Waiting"));
       box.appendChild(h);

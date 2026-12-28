@@ -67,7 +67,7 @@
 .gx-seat-price { margin-top: 3px; color: var(--yellow); font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gx-seat.is-open { display: grid; place-content: center; gap: 2px; min-height: 150px; border: 1px dashed var(--hair-strong); background: transparent; text-align: center; }
 .gx-seat-empty-label { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
-.gx-seat-empty-pos { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
+.gx-seat-empty-pos { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
 @media (hover: hover) {
   .gx-seat:not(.is-open):hover { transform: translateY(-3px); border-color: var(--hair-strong); border-bottom-color: var(--team); }
   .gx-seat:not(.is-open):hover .gx-seat-photo img { transform: scale(1.05); }

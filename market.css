@@ -50,7 +50,7 @@
 .mk-bd-flag { display: inline-block; margin: 6px 0 0; padding: 2px 8px; border: 1px solid #e0a030; color: #e0a030; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .mk-bd-roster { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
 .mk-bd-sess { margin: 0 0 14px; border: 1px solid var(--hair-strong); background: var(--panel); }
-.mk-bd-sess h4 { display: flex; justify-content: space-between; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--hair); font-family: var(--font-display); font-size: 1.2rem; text-transform: uppercase; }
+.mk-bd-sess h2 { display: flex; justify-content: space-between; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--hair); font-family: var(--font-display); font-size: 1.2rem; text-transform: uppercase; }
 .mk-bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--hair); font-size: 0.9rem; }
 .mk-bd-row:last-child { border-bottom: 0; }
 .mk-bd-row .mk-bd-parts { color: var(--muted); font-size: 0.8rem; }

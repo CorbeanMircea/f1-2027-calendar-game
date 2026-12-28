@@ -43,10 +43,10 @@
 
     <div id="mk-content" hidden>
       <div class="mk-tabs" role="tablist" aria-label="Driver Market">
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-garage" data-view="garage" aria-selected="true"><span class="tab-ty">Garage</span></button>
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-market" data-view="market" aria-selected="false"><span class="tab-ty">Market</span></button>
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-board" data-view="board" aria-selected="false"><span class="tab-ty"><span class="mk-long">Leaderboard</span><span class="mk-short">Board</span></span></button>
-        <button type="button" class="sess-tab" role="tab" id="mk-tab-weekend" data-view="weekend" aria-selected="false"><span class="tab-ty">Weekends</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-garage" data-view="garage" aria-controls="mk-view-garage" aria-selected="true"><span class="tab-ty">Garage</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-market" data-view="market" aria-controls="mk-view-market" tabindex="-1" aria-selected="false"><span class="tab-ty">Market</span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-board" data-view="board" aria-controls="mk-view-board" tabindex="-1" aria-selected="false"><span class="tab-ty"><span class="mk-long">Leaderboard</span><span class="mk-short">Board</span></span></button>
+        <button type="button" class="sess-tab" role="tab" id="mk-tab-weekend" data-view="weekend" aria-controls="mk-view-weekend" tabindex="-1" aria-selected="false"><span class="tab-ty">Weekends</span></button>
       </div>
 
       <div class="deadline-lights mk-banner" id="mk-banner" hidden>
@@ -57,7 +57,7 @@
       </div>
 
       <!-- My garage: your saved team, read only -->
-      <section id="mk-view-garage" aria-label="My garage">
+      <section id="mk-view-garage" role="tabpanel" aria-label="My garage">
         <div id="gx-root"></div>
         <div class="mk-empty" id="mk-garage-empty" hidden>
           <h2 class="mk-empty-title">Your garage is empty</h2>
@@ -77,7 +77,7 @@
       </section>
 
       <!-- Market: sign drivers; your garage stays beside the market -->
-      <section id="mk-view-market" aria-label="Market" hidden>
+      <section id="mk-view-market" role="tabpanel" aria-label="Market" hidden>
         <p class="placeholder" id="mk-rules"></p>
         <p class="placeholder" id="mk-closed" hidden></p>
 
@@ -97,7 +97,7 @@
                 <div class="field"><label for="mk-cb">Second</label><select id="mk-cb"></select></div></div>
               <div id="mk-cmp-out"></div>
               <section class="mk-value-map" aria-labelledby="mk-map-heading">
-                <h3 id="mk-map-heading">Value Map</h3>
+                <h2 id="mk-map-heading">Value Map</h2>
                 <div class="mk-tools"><div class="field"><label for="mk-map-year">Season</label><select id="mk-map-year"><option value="2027">2027 so far</option><option value="2026">2026 (last season)</option></select></div></div>
                 <p class="placeholder" id="mk-map-note">No approved 2027 results yet, so the value map starts on 2026.</p>
                 <div id="mk-map-out"></div>
@@ -150,7 +150,7 @@
       </section>
 
       <!-- Leaderboard -->
-      <section id="mk-view-board" aria-label="Leaderboard" hidden>
+      <section id="mk-view-board" role="tabpanel" aria-label="Leaderboard" hidden>
         <p class="placeholder">Fantasy points of every player with a team. A * means a weekend is still provisional (a result or the Qualifying is not approved yet). The transfer penalty is already deducted.</p>
         <p class="placeholder" id="mk-board-empty" hidden>Nobody has fantasy points yet.</p>
         <div class="board-table-wrap" id="mk-board-wrap" hidden>
@@ -162,7 +162,7 @@
       </section>
 
       <!-- Weekends -->
-      <section id="mk-view-weekend" aria-label="Weekends" hidden>
+      <section id="mk-view-weekend" role="tabpanel" aria-label="Weekends" hidden>
         <p class="placeholder">How a team scored in one weekend. Another player's team opens only after that weekend has locked.</p>
         <div class="mk-pickers">
           <div class="field"><label for="mk-w-event">Weekend</label><select id="mk-w-event"></select></div>

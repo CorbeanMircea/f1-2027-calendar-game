@@ -141,7 +141,7 @@
     var table = el("table", "mk-cmp");
     function row(name, x, y, head, secondary) {
       var tr = el("tr", (head ? "is-head " : "") + (secondary ? "is-secondary" : ""));
-      tr.appendChild(el("th", "", name));
+      tr.appendChild(el(name ? "th" : "td", "", name));
       tr.appendChild(el("td", "", x));
       tr.appendChild(el("td", "", y));
       table.appendChild(tr);

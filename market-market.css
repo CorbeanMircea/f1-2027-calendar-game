@@ -31,7 +31,7 @@ body.mk-modal-open { overflow: hidden; }
 .mk-cmp .is-secondary { color: var(--muted); font-size: 0.85rem; }
 .mk-cmp-note { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .mk-value-map { margin-top: 14px; border-top: 1px solid var(--hair); padding-top: 10px; }
-.mk-value-map h3 { margin: 0 0 8px; font-size: 0.95rem; text-transform: uppercase; }
+.mk-value-map h2 { margin: 0 0 8px; font-size: 0.95rem; text-transform: uppercase; }
 .mk-radar { display: block; width: min(100%, 400px); height: auto; margin: 0 auto 8px; }
 .mk-radar-grid { fill: none; stroke: var(--hair); stroke-width: 1; }
 .mk-radar-axis { stroke: var(--hair-strong); stroke-width: 1; }
@@ -239,4 +239,9 @@ body.mk-modal-open { overflow: hidden; }
 .mk-sheet tbody th small { display: block; color: var(--muted); font-weight: 400; }
 .mk-sheet td:last-child { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; }
 .mk-sheet .is-con th, .mk-sheet .is-con td { border-top: 2px solid var(--hair-strong); }
-.mk-bd-sess h4 { display: flex; justify-content: space-between; gap: 12px; }
+.mk-bd-sess h2 { display: flex; justify-content: space-between; gap: 12px; }
+
+
+/* very narrow phones: the four tab labels must fit */
+@media (max-width: 360px) { .mk-tabs .sess-tab { padding-left: 1px; padding-right: 1px; } .mk-tabs .tab-ty { font-size: 0.8rem; letter-spacing: 0; } }
+@media (max-width: 420px) { .mk-tabs { grid-template-columns: repeat(4, auto); } }

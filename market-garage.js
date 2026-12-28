@@ -103,7 +103,7 @@
 
     var plate = el("div", "gx-plate");
     plate.appendChild(el("span", "gx-plate-label", c ? "Constructor" : "No constructor yet"));
-    plate.appendChild(el("h3", "gx-plate-name", c ? c.name : "Open garage"));
+    plate.appendChild(el("h2", "gx-plate-name", c ? c.name : "Open garage"));
     var sub = c ? (c.mates && c.mates.length ? c.mates.join(" + ") + " \u00b7 " : "") + money(c.price_tenths) : (model.emptyNote || "Sign a constructor in the market");
     plate.appendChild(el("p", "gx-plate-sub", sub));
     section.appendChild(plate);
