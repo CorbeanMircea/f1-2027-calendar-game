@@ -199,7 +199,7 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
 - Off until fantasy_settings.enabled is true (Admin). Launch event: bahrain-2027.
 - Database: migrations 040 to 042. Front end: market*.js and market*.css; 2026 figures in data/stats-2026.json (static).
 - Market has compare with radar chart, value and form figures, timing tower with arrival animation, weekend timing sheet.
-- Navigation: top bar link "Market" (site-nav.js); phones use the card and footer link on the home page.
+- Navigation: "Market" is in the top and phone bars (site-nav.js). The leaderboard is reached from the Predict / Leaderboard switch (section-switch.css).
 - Still to check after the first approved 2027 results: one weekend timing sheet against the official result.
 
 ## Testing (as reported by the owner, 12 Dec 2026; not re-run for this update)

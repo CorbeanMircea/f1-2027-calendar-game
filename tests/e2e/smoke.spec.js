@@ -92,7 +92,7 @@ test.describe("home page (browser)", function () {
     await page.goto("/index.html");
     const nav = page.locator("nav.lo-nav");
     await expect(nav).toBeVisible();
-    for (const label of ["Home", "Predictions", "Leaderboard", "Score check", "Account", "Rules"]) {
+    for (const label of ["Home", "Predictions", "Market", "Score check", "Account", "Rules"]) {
       await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
     await expect(nav.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
@@ -101,6 +101,13 @@ test.describe("home page (browser)", function () {
   test("the Admin link stays hidden when nobody is signed in", async function ({ page }) {
     await page.goto("/index.html");
     await expect(page.locator("#admin-link")).toBeHidden();
+  });
+
+  test("the leaderboard is reached through Predictions", async function ({ page }) {
+    await page.goto("/predict.html");
+    await page.locator("nav.lo-switch").getByRole("link", { name: "Leaderboard", exact: true }).click();
+    await expect(page).toHaveURL(/leaderboard\.html$/);
+    await expect(page.locator('nav.lo-nav a[href="predict.html"]')).toHaveAttribute("aria-current", "page");
   });
 
   test("the Rules link opens the How to play page", async function ({ page }) {

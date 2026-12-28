@@ -11,11 +11,10 @@
       icon: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10" },
     { file: "predict.html", label: "Predictions", short: "Predict",
       icon: "M4 21V4h13v6H8M4 14h9" },
-    { file: "leaderboard.html", label: "Leaderboard", short: "Board",
-      icon: "M3 21h18M5 21v-8h4v8M10 21V5h4v16M15 21v-5h4v5" },
+    { file: "market.html", label: "Market", short: "Market",
+      icon: "M3 8h18l-2 12H5zM8 8a4 4 0 018 0" },
     { file: "scorecard.html", label: "Score check", short: "Scores",
       icon: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h4" },
-    { file: "market.html", label: "Market", short: "Market", topOnly: true, icon: "" },
     { file: "account.html", label: "Account", short: "Account",
       icon: "M5 21v-3a4 4 0 014-4h6a4 4 0 014 4v3M9 8a3 3 0 106 0 3 3 0 00-6 0" },
     // Top bar only: the phone bottom bar keeps five tabs. Phones reach it from the footer of the home page.
@@ -35,6 +34,7 @@
   var current = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
   if (current === "") { current = "index.html"; }
   if (current === "picks.html") { current = "scorecard.html"; } // the reveal lives under Score check
+  if (current === "leaderboard.html") { current = "predict.html"; } // the leaderboard lives under Predictions
 
   function aria(file) { return current === file ? ' aria-current="page"' : ""; }
 
