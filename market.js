@@ -1197,34 +1197,45 @@
       var box = el("section", "mk-bd-sess");
       var h = document.createElement("h4");
       h.appendChild(el("span", "", TYPE_LABEL[s.type] || s.type));
-      h.appendChild(el("span", "", s.approved ? String(s.points) : "waiting"));
+      h.appendChild(el("span", "", s.approved ? s.points + " pts" : "Waiting"));
       box.appendChild(h);
-      if (s.approved) {
-        (s.drivers || []).forEach(function (x) {
-          var row = el("div", "mk-bd-row");
-          var left = el("span", "");
-          var name = (labels[x.slot] || x.picked);
-          if (x.effective && x.effective !== x.picked) { name += " (replaced by a stand-in)"; }
-          left.appendChild(document.createTextNode(name));
-          var parts = [];
-          if (x.duplicate) { parts.push("same driver twice, counts once"); }
-          else {
-            parts.push("position " + (x.position_pts || 0));
-            if (x.fastest_lap_pts) { parts.push("fastest lap " + x.fastest_lap_pts); }
-            if (x.pole_pts) { parts.push("pole " + x.pole_pts); }
-          }
-          left.appendChild(el("div", "mk-bd-parts", parts.join(", ")));
-          row.appendChild(left);
-          row.appendChild(el("b", "", String(x.points)));
-          box.appendChild(row);
-        });
-        var con = el("div", "mk-bd-row");
-        con.appendChild(el("span", "", "Constructor " + ((s.constructor && s.constructor.team) || "")));
-        con.appendChild(el("b", "", String((s.constructor && s.constructor.points) || 0)));
-        box.appendChild(con);
-      }
+      if (s.approved) { box.appendChild(timingSheet(s, labels)); }
       host.appendChild(box);
     });
+  }
+
+  // the database sends finishing points; each value belongs to exactly one place
+  var PLACE_POINTS = { race: [25, 18, 15, 12, 10, 8, 6, 4], sprint: [8, 7, 6, 5, 4, 3, 2, 1] };
+
+  function timingSheet(s, labels) {
+    var table = el("table", "mk-sheet");
+    table.setAttribute("aria-label", (TYPE_LABEL[s.type] || s.type) + " timing sheet");
+    function row(parent, cells, tag) {
+      var tr = document.createElement("tr");
+      cells.forEach(function (c, i) { tr.appendChild(el(i === 0 ? "th" : tag || "td", "", c)); });
+      parent.appendChild(tr);
+      return tr;
+    }
+    var head = document.createElement("thead");
+    row(head, ["Pick", "Finish", "Pole", "FL", "Pts"], "th");
+    table.appendChild(head);
+    var body = document.createElement("tbody");
+    (s.drivers || []).forEach(function (x) {
+      var place = (PLACE_POINTS[s.type] || []).indexOf(x.position_pts) + 1;
+      var tr = row(body, [labels[x.slot] || x.picked || "empty",
+        !x.duplicate && place ? "P" + place : "\u2013",
+        !x.duplicate && x.pole_pts ? "+" + x.pole_pts : "\u2013",
+        !x.duplicate && x.fastest_lap_pts ? "+" + x.fastest_lap_pts : "\u2013",
+        String(x.points)]);
+      var note = x.duplicate ? "same driver twice, counts once" :
+        x.effective && x.effective !== x.picked ? "replaced by a stand-in" : "";
+      if (note) { tr.firstChild.appendChild(el("small", "", note)); }
+    });
+    var con = row(body, [(s.constructor && s.constructor.team) || "No constructor", "\u2013", "\u2013", "\u2013",
+      String((s.constructor && s.constructor.points) || 0)]);
+    con.className = "is-con";
+    table.appendChild(body);
+    return table;
   }
 
   // ---------- start ----------
