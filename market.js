@@ -1041,6 +1041,46 @@
 
   // ---------- leaderboard ----------
 
+  // the standings as this viewer last saw them, kept only in this browser
+  function seenKey() { return "lo-tower-" + SEASON + "-" + myId; }
+
+  function readSeen() {
+    try { return JSON.parse(window.localStorage.getItem(seenKey())); } catch (e) { return null; }
+  }
+
+  function arriveBoard(body) {
+    if (currentView !== "board" || !window.LO_FX || !window.LO_FX.moves) { return; }   // only what is really seen counts
+    var changes = window.LO_FX.moves(readSeen(), boardRows);
+    var trs = body.children;
+    var step = trs.length > 1 ? trs[1].offsetTop - trs[0].offsetTop : 0;
+    var still = window.LO_FX.reduced() || typeof body.animate !== "function";
+    var now = {};
+    boardRows.forEach(function (r, i) {
+      now[r.o_user] = { pos: i + 1, total: r.o_total };
+      var change = changes[r.o_user];
+      if (!change) { return; }
+      var tr = trs[i];
+      var parts = [];
+      if (change.isNew) { parts.push("New"); }
+      if (change.places) { parts.push((change.places > 0 ? "\u25b2" : "\u25bc") + Math.abs(change.places)); }
+      if (change.points) { parts.push((change.points > 0 ? "+" : "") + change.points + " pts"); }
+      var badge = el("span", "mk-move" + (change.places > 0 ? " is-up" : change.places < 0 ? " is-down" : ""), parts.join(" "));
+      tr.querySelector(".mk-player").insertBefore(badge, tr.querySelector(".mk-narrow"));
+      if (still) { return; }
+      // the cells move, not the row: some browsers ignore transforms on table rows
+      var from = change.isNew ? { opacity: 0 } : { transform: "translateY(" + (change.places * step) + "px)" };
+      Array.prototype.forEach.call(tr.children, function (td) {
+        td.animate([from, { opacity: 1, transform: "none" }], { duration: 700, delay: 250, easing: "cubic-bezier(0.2, 0.8, 0.25, 1)", fill: "backwards" });
+      });
+      if (change.points) {
+        var star = r.o_provisional ? " *" : "";
+        window.LO_FX.count(tr.querySelector(".mk-total"), r.o_total - change.points, r.o_total,
+          function (v) { return Math.round(v) + star; }, 900);
+      }
+    });
+    try { window.localStorage.setItem(seenKey(), JSON.stringify(now)); } catch (e) { /* private mode: no memory, no harm */ }
+  }
+
   function loadBoard() {
     return client.rpc("fantasy_leaderboard", { p_season: SEASON }).then(function (result) {
       var body = byId("mk-board-body");
@@ -1069,6 +1109,7 @@
         tr.appendChild(el("td", "mk-wide", penalty));
         body.appendChild(tr);
       });
+      arriveBoard(body);
       return boardRows;
     });
   }

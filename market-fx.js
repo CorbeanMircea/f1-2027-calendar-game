@@ -82,5 +82,18 @@
     node.classList.add("fx-pop");
   }
 
-  window.LO_FX = { reduced: reduced, rectOf: rectOf, lift: lift, count: count, pop: pop };
+  // what changed in the standings. previous: { userId: { pos, total } } from the last look, rows: the leaderboard now
+  function moves(previous, rows) {
+    var out = {};
+    if (!previous) { return out; }
+    rows.forEach(function (r, i) {
+      var old = previous[r.o_user];
+      if (!old) { out[r.o_user] = { isNew: true, places: 0, points: 0 }; return; }
+      var places = old.pos - (i + 1), points = r.o_total - old.total;     // places > 0 means he moved up
+      if (places || points) { out[r.o_user] = { isNew: false, places: places, points: points }; }
+    });
+    return out;
+  }
+
+  window.LO_FX = { reduced: reduced, rectOf: rectOf, lift: lift, count: count, pop: pop, moves: moves };
 })();

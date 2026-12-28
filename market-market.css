@@ -225,3 +225,7 @@ body.mk-modal-open { overflow: hidden; }
 .mk-you { margin-left: 8px; padding: 0 6px; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.7rem; text-transform: uppercase; }
 .mk-narrow { display: none; color: var(--muted); font-weight: 400; }
 @media (max-width: 560px) { .mk-tower .mk-wide { display: none; } .mk-narrow { display: block; } }
+
+.mk-move { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.mk-move.is-up { color: #4cd787; }
+.mk-move.is-down { color: #ff6b6b; }
