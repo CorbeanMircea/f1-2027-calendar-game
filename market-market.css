@@ -211,3 +211,17 @@ body.mk-modal-open { overflow: hidden; }
 .mk-cmp-more th, .mk-cmp-more td { padding: 7px 4px; border-bottom: 1px solid var(--hair); text-align: right; }
 .mk-cmp-more th { text-align: left; color: var(--muted); font-weight: 500; }
 .mk-cmp-more .is-head td { font-weight: 800; color: var(--yellow); }
+
+
+/* ----- R1: the timing tower (leaderboard) ----- */
+.mk-tower { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-variant-numeric: tabular-nums; }
+.mk-tower td { background: #16181c; padding: 10px 8px; }
+.mk-tower .mk-pos { width: 2.5em; border-left: 4px solid var(--hair-strong); font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; }
+.mk-tower .is-leader .mk-pos { border-left-color: var(--yellow); color: var(--yellow); }
+.mk-tower .is-me td { background: #262312; }
+.mk-tower .mk-player { font-weight: 700; overflow-wrap: anywhere; }
+.mk-tower .mk-total { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+.mk-tower .mk-gap { color: var(--muted); white-space: nowrap; }
+.mk-you { margin-left: 8px; padding: 0 6px; border: 1px solid var(--yellow); color: var(--yellow); font-size: 0.7rem; text-transform: uppercase; }
+.mk-narrow { display: none; color: var(--muted); font-weight: 400; }
+@media (max-width: 560px) { .mk-tower .mk-wide { display: none; } .mk-narrow { display: block; } }

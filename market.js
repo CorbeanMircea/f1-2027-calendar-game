@@ -1051,12 +1051,22 @@
       byId("mk-board-empty").hidden = boardRows.length > 0;
       byId("mk-board-wrap").hidden = boardRows.length === 0;
       boardRows.forEach(function (r, i) {
-        var tr = document.createElement("tr");
-        tr.appendChild(el("td", "", String(i + 1)));
-        tr.appendChild(el("td", "", r.o_name));
-        tr.appendChild(el("td", "", r.o_total + (r.o_provisional ? " *" : "")));
-        tr.appendChild(el("td", "", String(r.o_events)));
-        tr.appendChild(el("td", "", r.o_penalty > 0 ? "-" + r.o_penalty : "0"));
+        var mine = r.o_user === myId;
+        var tr = el("tr", (i === 0 ? "is-leader" : "") + (mine ? " is-me" : ""));
+        if (mine) { tr.setAttribute("aria-current", "true"); }
+        var penalty = r.o_penalty > 0 ? "-" + r.o_penalty : "0";
+        var gap = boardRows[0].o_total - r.o_total;
+        tr.appendChild(el("td", "mk-pos", String(i + 1)));
+        var player = el("td", "mk-player", r.o_name);
+        if (mine) { player.appendChild(el("span", "mk-you", "You")); }
+        // phones hide the two wide columns, so the same facts sit under the name there
+        player.appendChild(el("small", "mk-narrow", r.o_events + (r.o_events === 1 ? " weekend" : " weekends") +
+          (r.o_penalty > 0 ? ", penalty " + penalty : "")));
+        tr.appendChild(player);
+        tr.appendChild(el("td", "mk-total", r.o_total + (r.o_provisional ? " *" : "")));
+        tr.appendChild(el("td", "mk-gap", i === 0 ? "Leader" : gap === 0 ? "Level" : "-" + gap));
+        tr.appendChild(el("td", "mk-wide", String(r.o_events)));
+        tr.appendChild(el("td", "mk-wide", penalty));
         body.appendChild(tr);
       });
       return boardRows;
