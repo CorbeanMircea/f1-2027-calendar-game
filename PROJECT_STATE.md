@@ -194,6 +194,14 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
   original as assets/portraits-originals/<code>.jpg, add the credits row in an editor, run `npm install --no-save sharp` once, then
   `node tools/optimize-portraits.mjs`, and commit the .webp, credits.csv and portraits.js.
 
+## Driver Market (fantasy), added December 2026
+- Separate game on market.html: 3 drivers + 1 constructor. Rules are in how-to-play.html (#market); settings live in fantasy_settings.
+- Off until fantasy_settings.enabled is true (Admin). Launch event: bahrain-2027.
+- Database: migrations 040 to 042. Front end: market*.js and market*.css; 2026 figures in data/stats-2026.json (static).
+- Market has compare with radar chart, value and form figures, timing tower with arrival animation, weekend timing sheet.
+- Navigation: top bar link "Market" (site-nav.js); phones use the card and footer link on the home page.
+- Still to check after the first approved 2027 results: one weekend timing sheet against the official result.
+
 ## Testing (as reported by the owner, 12 Dec 2026; not re-run for this update)
 - Local Supabase test stack (Docker Desktop, pinned Supabase CLI 3.2.0, project lights-out-test, tests/db); production is never used for
   destructive tests. Commands: npm run test:unit, npm run test:local, npm run db:fresh.
