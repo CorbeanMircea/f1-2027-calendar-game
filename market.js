@@ -147,7 +147,7 @@
       gate.hidden = true;
       content.hidden = false;
       if (!keepMessage) { setMessage("", ""); }
-      return loadPreview().then(function () { build(); refresh(); });
+      return loadPreview().then(loadSeason).then(function () { build(); refresh(); renderInsight(); });
     });
   }
 
@@ -172,9 +172,59 @@
     return Object.prototype.hasOwnProperty.call(group, key) ? group[key] : null;
   }
 
+  var season = null;           // real 2027 points from approved results, or null if they could not be read
+
+  function newOf(a) {
+    if (!season || !season.count) { return null; }
+    var group = a.kind === "driver" ? season.drivers : season.constructors;
+    var key = a.kind === "driver" ? a.code : a.team;
+    return Object.prototype.hasOwnProperty.call(group, key) ? group[key] : null;
+  }
+
+  function pointsOf(a, year) {
+    var s = year === 2027 ? newOf(a) : statsOf(a);
+    return s ? s.points : null;
+  }
+
+  function racesOf(year) {
+    return year === 2027 ? (season ? season.races : 0) : (stats && stats.meta ? stats.meta.raceCount : 0);
+  }
+
   function fillPoints(node, a) {
-    var s = statsOf(a);
-    node.textContent = s ? s.points + " pts in 2026" : "No 2026 points";
+    var year = sortEl.value.indexOf("new") === 0 ? 2027 : 2026;
+    var p = pointsOf(a, year);
+    node.textContent = p === null ? "No " + year + " points" : p + " pts in " + year;
+  }
+
+  function loadSeason() {
+    var ids = preview.events.map(function (e) { return e.id; });
+    var done = function (r) { if (r.error) { throw r.error; } return r.data || []; };
+    return Promise.all([
+      client.from("sessions").select("id, event_id, session_type").in("event_id", ids).then(done),
+      client.from("results").select("session_id, data").eq("status", "approved").then(done),
+      client.from("drivers").select("id, code, team_name").eq("season", SEASON).then(done)
+    ]).then(function (res) {
+      season = window.LO_INSIGHT.compute(preview.events, res[0], res[1], res[2]);
+    }).catch(function () { season = null; });
+  }
+
+  // results are approved while a tab is open: read them again when the player comes back to it
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !market || content.hidden) { return; }
+    var before = season;
+    loadSeason().then(function () {
+      if (!season) { season = before; }      // keep what we had if this read failed
+      reorder();
+      renderInsight();
+    });
+  });
+
+  function renderInsight() {
+    Array.prototype.forEach.call(sortEl.options, function (o) {
+      if (o.value.indexOf("new") === 0) { o.disabled = !(season && season.count); }
+    });
+    window.LO_INSIGHT.render({ assets: market.assets || [], points: pointsOf, has2027: !!(season && season.count),
+      races: racesOf, season: function () { return season; }, detail: newOf, past: statsOf, money: money, color: teamColor, open: openProfile });
   }
 
   function loadStats() {
@@ -184,16 +234,23 @@
     }).then(function (data) {
       if (!data || !data.drivers || !data.constructors) { throw new Error("stats format"); }
       stats = data;
-      Array.prototype.forEach.call(sortEl.options, function (o) { o.disabled = false; });
+      Array.prototype.forEach.call(sortEl.options, function (o) { if (o.value.indexOf("pts") === 0) { o.disabled = false; } });
       Object.keys(cards).forEach(function (id) { fillPoints(cards[id].points, assets[id]); });
+      if (market) { renderInsight(); }
     }).catch(function () {
       statsFailed = true;
       byId("mk-stats-failed").hidden = false;
     });
   }
 
+  function seasonBlock(a) {
+    var s = newOf(a);
+    var note = s ? "" : !season ? "The 2027 results could not be loaded." : "No approved 2027 results yet.";
+    return { title: "2027 season", rows: s ? [["Points so far", String(s.points)]].concat(s.rows.slice().reverse()) : [], note: note };
+  }
+
   function statsBlock(a) {
-    var title = "2026 season";
+    var title = "2026 (last season)";
     var s = statsOf(a);
     if (!s) {
       return { title: title, rows: [], note: stats ? "No 2026 figures for " + a.name + "." :
@@ -206,13 +263,14 @@
 
   // the order of the cards: by price or by 2026 points; assets without figures go last
   function sortList(list) {
-    var byPoints = sortEl.value.indexOf("pts") === 0;
+    var year = sortEl.value.indexOf("new") === 0 ? 2027 : 2026;
+    var byPoints = /^(new|pts)/.test(sortEl.value);
     var dir = /asc$/.test(sortEl.value) ? -1 : 1;
     return list.slice().sort(function (a, b) {
       if (byPoints) {
-        var x = statsOf(a), y = statsOf(b);
-        if (!x !== !y) { return x ? -1 : 1; }
-        if (x && x.points !== y.points) { return dir * (y.points - x.points); }
+        var x = pointsOf(a, year), y = pointsOf(b, year);
+        if ((x === null) !== (y === null)) { return x === null ? 1 : -1; }
+        if (x !== null && x !== y) { return dir * (y - x); }
         if (b.price_tenths !== a.price_tenths) { return b.price_tenths - a.price_tenths; }
         return String(a.name).localeCompare(String(b.name));
       }
@@ -370,7 +428,8 @@
 
   function reorder() {
     var list = (market && market.assets) || [];
-    byId("mk-pick").classList.toggle("is-by-points", sortEl.value.indexOf("pts") === 0);
+    byId("mk-pick").classList.toggle("is-by-points", /^(new|pts)/.test(sortEl.value));
+    Object.keys(cards).forEach(function (id) { fillPoints(cards[id].points, assets[id]); });
     sortList(list).forEach(function (a) {
       var card = cards[a.asset_id];
       if (card) { card.root.parentNode.appendChild(card.root); }
@@ -559,7 +618,7 @@
     var profile = {
       kind: a.kind, code: a.kind === "driver" ? a.code : "", name: a.name, team: a.team, color: teamColor(a.team),
       visual: visual, number: a.kind === "driver" ? a.car_number : null, price: money(a.price_tenths), facts: facts, note: note,
-      stats: statsBlock(a), opener: opener
+      stats: [seasonBlock(a), statsBlock(a)], opener: opener
     };
     if (!readOnly) {
       profile.action = picked ? { label: a.kind === "driver" ? "Release driver" : "Release constructor", kind: "release", disabled: !isOpen() }

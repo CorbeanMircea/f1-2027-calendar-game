@@ -22,6 +22,30 @@ body.mk-modal-open { overflow: hidden; }
 .mk-stats-failed { flex: 1 0 100%; margin: 0; }
 .mk-pts { display: none; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .mk-market.is-by-points .mk-pts { display: block; }
+.mk-insight { margin: 0 0 12px; border: 1px solid var(--hair-strong); padding: 0 12px; }
+.mk-insight summary { min-height: 44px; line-height: 44px; font-weight: 700; text-transform: uppercase; cursor: pointer; }
+.mk-cmp { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mk-cmp th, .mk-cmp td { padding: 7px 4px; border-bottom: 1px solid var(--hair); text-align: right; }
+.mk-cmp th { text-align: left; color: var(--muted); font-weight: 500; }
+.mk-cmp .is-head td { font-weight: 800; color: var(--yellow); }
+.mk-cmp .is-secondary { color: var(--muted); font-size: 0.85rem; }
+.mk-cmp-note { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+.mk-value-map { margin-top: 14px; border-top: 1px solid var(--hair); padding-top: 10px; }
+.mk-value-map h3 { margin: 0 0 8px; font-size: 0.95rem; text-transform: uppercase; }
+.mk-radar { display: block; width: min(100%, 400px); height: auto; margin: 0 auto 8px; }
+.mk-radar-grid { fill: none; stroke: var(--hair); stroke-width: 1; }
+.mk-radar-axis { stroke: var(--hair-strong); stroke-width: 1; }
+.mk-radar-label { fill: var(--muted); font-size: 16px; font-weight: 600; }
+.mk-radar-series { fill: var(--team); fill-opacity: 0.14; stroke: var(--team); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
+.mk-radar-series-1 { stroke-dasharray: 6 3; }
+.mk-radar-point { stroke: var(--bg); stroke-width: 1.5; cursor: help; }
+.mk-radar-point:hover, .mk-radar-point:focus-visible { stroke: var(--yellow); stroke-width: 3; filter: drop-shadow(0 0 3px var(--yellow)); }
+.mk-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 10px; }
+.mk-radar-key { padding: 3px 0 3px 9px; border: 0; border-left: 3px solid var(--team); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mk-radar-key-1 { border-left-style: dashed; }
+.mk-radar-key:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.mk-map-scale-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin: 0 0 10px; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+.mk-map-scale-legend strong, .mk-map-price-key { color: var(--text); }
 .mk-pf-stats-title { margin: 10px 0 0; font-size: 1.1rem; text-transform: uppercase; }
 
 /* ----- the cards ----- */
@@ -182,3 +206,8 @@ body.mk-modal-open { overflow: hidden; }
   .mk-tabs .tab-ty { font-size: 1rem; letter-spacing: 0; }
   .mk-preview-bar { grid-template-areas: "chips left" "status status" "btns btns"; }
 }
+
+.mk-cmp-more { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mk-cmp-more th, .mk-cmp-more td { padding: 7px 4px; border-bottom: 1px solid var(--hair); text-align: right; }
+.mk-cmp-more th { text-align: left; color: var(--muted); font-weight: 500; }
+.mk-cmp-more .is-head td { font-weight: 800; color: var(--yellow); }
