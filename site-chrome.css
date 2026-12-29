@@ -187,3 +187,11 @@ body.has-chrome { padding-bottom: calc(var(--bottom-h) + env(safe-area-inset-bot
 }
 
 .lo-bottom a:active { background: var(--surface-2); }
+
+/* tablets and small laptops: the top bar needs tighter spacing to fit */
+@media (min-width: 820px) and (max-width: 1199px) {
+  .lo-header-in { gap: 10px; }
+  .lo-mark { flex: none; font-size: 1.3rem; }
+  .lo-nav { gap: 10px; }
+  .lo-nav a { font-size: 0.68rem; letter-spacing: 0.02em; }
+}

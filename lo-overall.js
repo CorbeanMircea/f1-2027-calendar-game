@@ -50,43 +50,96 @@
   var cfg = window.APP_CONFIG || {};
   if (!host || !window.supabase || !cfg.SUPABASE_URL) { return; }
   var client = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY);
-  var picker = document.getElementById("season-select");
 
-  function cell(tr, tag, text) { var n = document.createElement(tag); n.textContent = text; tr.appendChild(n); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text !== undefined) { n.textContent = text; }
+    return n;
+  }
+
+  // the player's helmet, and a car painted in the same colours
+  function helmet(r, avatar, size) {
+    var n = el("span", "ov-helmet");
+    if (window.LO_PROFILE) { n.innerHTML = window.LO_PROFILE.avatarSvg(avatar || null, size, r.user_id); }
+    return n;
+  }
+  function car(r, avatar) {
+    var P = window.LO_PROFILE, box = el("span", "ov-car");
+    if (!P || !window.LO_CAR) { return box; }
+    var a = P.parseAvatar(avatar) || P.defaultAvatar(r.user_id);
+    var shell = P.BASES[a.base || 0].hex, accent = P.COLOURS[a.colour].hex;
+    if (!a.base) { shell = accent; accent = "#f3f3f0"; }     // a charcoal car would vanish on the dark page
+    var node = window.LO_CAR.svg(null, { label: r.display_name + "'s car" });
+    node.style.setProperty("--car", shell);
+    node.style.setProperty("--car-accent", accent);
+    box.appendChild(node);
+    return box;
+  }
+
+  function split(r) {
+    return r.prediction_points + " predict \u00b7 " + r.market_points + " market" + (r.provisional ? " *" : "");
+  }
+
+  function render(rows, me, avatars) {
+    var leader = rows[0].total_points;
+    var podium = el("ol", "ov-podium");
+    rows.slice(0, 3).forEach(function (r, i) {
+      var li = el("li", "ov-step ov-p" + (i + 1) + (r.user_id === me ? " is-me" : ""));
+      li.appendChild(el("span", "ov-place", "P" + r.rank));
+      li.appendChild(helmet(r, avatars[r.user_id], i ? 72 : 96));
+      li.appendChild(el("strong", "ov-name", r.display_name));
+      li.appendChild(el("span", "ov-total", String(r.total_points)));
+      li.appendChild(el("small", "", split(r)));
+      li.appendChild(car(r, avatars[r.user_id]));
+      podium.appendChild(li);
+    });
+    host.appendChild(podium);
+
+    var grid = el("ol", "ov-grid");
+    rows.forEach(function (r) {
+      var li = el("li", "ov-row" + (r.rank === 1 ? " is-leader" : "") + (r.user_id === me ? " is-me" : ""));
+      li.appendChild(el("span", "ov-pos", String(r.rank)));
+      li.appendChild(car(r, avatars[r.user_id]));
+      var who = el("span", "ov-who");
+      who.appendChild(el("strong", "", r.display_name + (r.user_id === me ? " (you)" : "")));
+      who.appendChild(el("small", "", split(r)));
+      // yellow is the predictions share of his points, grey the market share
+      var bar = el("span", "ov-bar");
+      var sum = Math.max(0, r.prediction_points) + Math.max(0, r.market_points);
+      if (sum) { bar.style.setProperty("--share", (100 * Math.max(0, r.prediction_points) / sum) + "%"); bar.classList.add("has-points"); }
+      who.appendChild(bar);
+      li.appendChild(who);
+      var pts = el("span", "ov-pts", String(r.total_points));
+      pts.appendChild(el("small", "", r.total_points === leader ? "Leader" : "-" + (leader - r.total_points)));
+      li.appendChild(pts);
+      grid.appendChild(li);
+    });
+    host.appendChild(grid);
+  }
 
   function show() {
     client.auth.getSession().then(function (s) {
       var me = s.data && s.data.session && s.data.session.user.id;
       if (!me) { host.textContent = "Sign in on the Account page to see the standings."; return; }
-      var season = Number(picker && picker.value) || 2027;
-      return standings(client, season).then(function (res) {
+      // helmets are decoration: the table still shows with the default ones if they cannot be read
+      var looks = Promise.resolve(client.from("player_xp").select("user_id, avatar"))
+        .then(function (x) { return x.data || []; }, function () { return []; });
+      return Promise.all([standings(client, 2027), looks]).then(function (all) {
+        var res = all[0], avatars = {};
+        all[1].forEach(function (p) { avatars[p.user_id] = p.avatar; });
         host.textContent = "";
-        var note = document.createElement("p");
-        note.className = "placeholder";
-        host.appendChild(note);
-        if (res.error) { note.textContent = "The overall table is not available right now. Please reload the page."; return; }
-        if (!res.data.length) { note.textContent = "No points yet."; return; }
-        note.textContent = "Predictions plus Driver Market. This table decides the league." +
-          (res.data.some(function (r) { return r.provisional; }) ? " * means a Market weekend is still provisional." : "");
-        var table = document.createElement("table");
-        table.className = "ov-table";
-        var head = document.createElement("tr");
-        ["Pos", "Player", "Predict", "Market", "Total"].forEach(function (t) { cell(head, "th", t); });
-        table.appendChild(head);
-        res.data.forEach(function (r) {
-          var tr = document.createElement("tr");
-          if (r.user_id === me) { tr.className = "is-me"; }
-          [String(r.rank), r.display_name, String(r.prediction_points), r.market_points + (r.provisional ? " *" : ""), String(r.total_points)]
-            .forEach(function (t) { cell(tr, "td", t); });
-          table.appendChild(tr);
-        });
-        host.appendChild(table);
+        if (res.error) { host.textContent = "The Championship is not available right now. Please reload the page."; return; }
+        if (!res.data.length) { host.textContent = "No players yet."; return; }
+        render(res.data, me, avatars);
+        if (res.data.some(function (r) { return r.provisional; })) {
+          host.appendChild(el("p", "placeholder", "* A Market weekend is still provisional."));
+        }
       });
     });
   }
 
   show();
   client.auth.onAuthStateChange(function () { window.setTimeout(show, 0); });
-  if (picker) { picker.addEventListener("change", show); }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { show(); } });
 })();

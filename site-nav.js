@@ -13,7 +13,7 @@
       icon: "M4 21V4h13v6H8M4 14h9" },
     { file: "market.html", label: "Market", short: "Market",
       icon: "M3 8h18l-2 12H5zM8 8a4 4 0 018 0" },
-    { file: "overall.html", label: "Overall", short: "Overall",
+    { file: "overall.html", label: "Championship", short: "Champ",
       icon: "M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 20h8" },
     { file: "account.html", label: "Account", short: "Account",
       icon: "M5 21v-3a4 4 0 014-4h6a4 4 0 014 4v3M9 8a3 3 0 106 0 3 3 0 00-6 0" },

@@ -632,7 +632,7 @@
       standingsBox.textContent = "";
       list = el("ol", "st-list");
       standingsBox.appendChild(list);
-      standingsBox.appendChild(makeLink("btn full-link", "overall.html", "Overall standings"));
+      standingsBox.appendChild(makeLink("btn full-link", "overall.html", "Championship standings"));
     }
 
     // FLIP: remember where each row is, reorder, then animate from the old position.
