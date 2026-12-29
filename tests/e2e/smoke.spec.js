@@ -92,7 +92,7 @@ test.describe("home page (browser)", function () {
     await page.goto("/index.html");
     const nav = page.locator("nav.lo-nav");
     await expect(nav).toBeVisible();
-    for (const label of ["Home", "Predictions", "Market", "Score check", "Account", "Rules"]) {
+    for (const label of ["Home", "Predictions", "Market", "Overall", "Account", "Rules"]) {
       await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
     await expect(nav.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
@@ -108,6 +108,20 @@ test.describe("home page (browser)", function () {
     await page.locator("nav.lo-switch").getByRole("link", { name: "Leaderboard", exact: true }).click();
     await expect(page).toHaveURL(/leaderboard\.html$/);
     await expect(page.locator('nav.lo-nav a[href="predict.html"]')).toHaveAttribute("aria-current", "page");
+  });
+
+  test("Score check is reached through Predictions", async function ({ page }) {
+    await page.goto("/predict.html");
+    await page.locator("nav.lo-switch").getByRole("link", { name: "Scores", exact: true }).click();
+    await expect(page).toHaveURL(/scorecard\.html$/);
+    await expect(page.locator('nav.lo-nav a[href="predict.html"]')).toHaveAttribute("aria-current", "page");
+  });
+
+  test("Overall standings has its own page in the main navigation", async function ({ page }) {
+    await page.goto("/index.html");
+    await page.locator("nav.lo-nav").getByRole("link", { name: "Overall", exact: true }).click();
+    await expect(page).toHaveURL(/overall\.html$/);
+    await expect(page.locator("h1")).toContainText("Overall");
   });
 
   test("the Rules link opens the How to play page", async function ({ page }) {

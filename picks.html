@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="pages.css">
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="picks.css">
+  <link rel="stylesheet" href="section-switch.css">
 </head>
 <body class="pk-page">
   <script src="site-nav.js"></script>
@@ -23,6 +24,12 @@
       <p class="pg-sub">Once predictions lock, everyone's picks become visible. See what the room thinks and who went out on a limb.</p>
     </div>
   </header>
+
+  <nav class="lo-switch" aria-label="Predictions sections">
+    <a href="predict.html">Predict</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="scorecard.html" aria-current="page">Scores</a>
+  </nav>
 
   <main class="board-wrap pk-wrap">
     <p class="message" id="pk-msg" role="status" aria-live="polite"></p>

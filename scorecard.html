@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="lights-out.css">
   <link rel="stylesheet" href="pages.css">
   <link rel="stylesheet" href="scorecard.css">
+  <link rel="stylesheet" href="section-switch.css">
 </head>
 <body>
   <script src="site-nav.js"></script>
@@ -22,6 +23,12 @@
       <p class="pg-sub">Every point explained: what each player picked, what happened, and how the points add up. <a href="picks.html">See everyone's picks before the result</a>.</p>
     </div>
   </header>
+
+  <nav class="lo-switch" aria-label="Predictions sections">
+    <a href="predict.html">Predict</a>
+    <a href="leaderboard.html">Leaderboard</a>
+    <a href="scorecard.html" aria-current="page">Scores</a>
+  </nav>
 
   <main class="board-wrap">
     <p class="message" id="sc-msg" role="status" aria-live="polite"></p>

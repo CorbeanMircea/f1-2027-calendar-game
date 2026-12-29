@@ -632,7 +632,7 @@
       standingsBox.textContent = "";
       list = el("ol", "st-list");
       standingsBox.appendChild(list);
-      standingsBox.appendChild(makeLink("btn full-link", "leaderboard.html", "Leaderboard"));
+      standingsBox.appendChild(makeLink("btn full-link", "overall.html", "Overall standings"));
     }
 
     // FLIP: remember where each row is, reorder, then animate from the old position.
@@ -737,9 +737,9 @@
   // ---------- Data ----------
 
   function fetchStandings() {
-    return client.from("leaderboard").select("user_id, display_name, total_points, sessions_scored")
-      .eq("season", current.ev.season)
-      .order("total_points", { ascending: false }).order("display_name", { ascending: true }).limit(5);
+    return window.LO_OVERALL.standings(client, current.ev.season).then(function (res) {
+      return res.error ? res : { data: res.data.slice(0, 5), error: null };
+    });
   }
 
   function showStandings(result, animate) {

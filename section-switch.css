@@ -1,7 +1,7 @@
 /* Match the segmented section tabs used on the Market page. */
 .lo-switch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 12px var(--gutter) 0;
@@ -48,3 +48,5 @@
 @media (prefers-reduced-motion: reduce) {
   .lo-switch a { transition: none; }
 }
+
+@media (max-width: 420px) { .lo-switch { grid-template-columns: repeat(3, auto); } }

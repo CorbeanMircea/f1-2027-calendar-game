@@ -399,13 +399,15 @@
       if (pts > total) { ahead++; }
       if (p.user_id !== uid && (second === null || pts > second)) { second = pts; }
     });
-    return { total: total, bonus: bonus, rank: ahead + 1, count: pool.length, best: best, second: second };
+    var market = mineLeague ? Number(mineLeague.market_points) || 0 : 0;
+    return { market: market, total: total, bonus: bonus, rank: ahead + 1, count: pool.length, best: best, second: second };
   }
 
   function renderHero(mine, all, lg) {
     els.points.textContent = fmt(lg.total);
     els.pointsSub.textContent = fmt(mine.sessions_scored) + (mine.sessions_scored === 1 ? " session scored" : " sessions scored") +
-      (lg.bonus > 0 ? " \u00b7 incl. " + fmt(lg.bonus) + " from season picks" : "");
+      (lg.bonus > 0 ? " \u00b7 incl. " + fmt(lg.bonus) + " from season picks" : "") +
+      (lg.market ? " \u00b7 incl. " + fmt(lg.market) + " from the Market" : "");
 
     els.rank.textContent = ordinal(lg.rank);
     els.rank.appendChild(el("span", "of", " of " + lg.count));
@@ -481,8 +483,8 @@
       tr2.appendChild(el("td", "", "Final"));
       tr2.appendChild(el("td", "", "Season picks"));
       tr2.appendChild(el("td", "", "+" + fmt(lg.bonus)));
-      tr2.appendChild(el("td", "", fmt(lg.total)));
-      tr2.appendChild(el("td", "", ordinal(lg.rank)));
+      tr2.appendChild(el("td", "", fmt(lg.total - lg.market)));      // this table is predictions only
+      tr2.appendChild(el("td", "", "\u2013"));
       els.rounds.appendChild(tr2);
     }
   }
@@ -529,16 +531,13 @@
         .select("season, round, event_name, user_id, event_points, cumulative_points, season_rank")
         .eq("season", season).order("round", { ascending: true }),
       // League totals incl. the season picks bonus (migration 028). If this fails the section shows session points only.
-      state.client.from("leaderboard").select("user_id, display_name, total_points, session_points, bonus_points").eq("season", season)
+      window.LO_OVERALL.standings(state.client, season)
     ]).then(function (res) {
       if (token !== state.token) { return; }
       if (res[0].error || res[1].error) { return failure(res[0].error || res[1].error); }
       var stats = res[0].data || [];
-      var league = res[2].data || [];
-      if (res[2].error) {
-        console.warn("Could not load bonus-inclusive leaderboard; falling back to session-only standings.", res[2].error);
-        league = stats;
-      }
+      var league = res[2].data;       // overall totals; null when they could not be read, and the battle card says so
+      if (res[2].error) { console.warn("Could not load the overall standings.", res[2].error); }
       renderSeason(token, stats, res[1].data || [], league);
     });
   }
