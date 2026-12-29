@@ -99,7 +99,7 @@
 
     rows.forEach(function (r) {
       var def = A.BY_KEY[r.achievement];
-      if (!def) { return; }
+      if (!def || (def.hidden && r.level === 0)) { return; }
       shown++;
       map[r.achievement] = r.level;
       if (r.level > 0) { unlocked++; }
@@ -137,7 +137,12 @@
     }
 
     // player_achievements_all (migration 029) adds Title Caller. If it is not there yet, use the original 13.
-    query("player_achievements_all")
+    // lo_achievements (migration 044) adds the Market and hidden badges; before that, the views are used
+    Promise.resolve(client.rpc("lo_achievements", { p_user: user.id }))
+      .then(function (newest) {
+        return newest.error && /PGRST202|does not exist|schema cache|42883/i.test((newest.error.message || "") + " " + (newest.error.code || ""))
+          ? query("player_achievements_all") : newest;
+      })
       .then(function (first) {
         if (first.error && /does not exist|schema cache|PGRST20[0-9]|42P01/i.test((first.error.message || "") + " " + (first.error.code || ""))) {
           return query("player_achievements");

@@ -310,24 +310,55 @@
       tiers: [[8, 2], [16, 3], [24, 4]] },
     { key: "big_weekend", name: "Big Weekend", text: "Qualifying plus race points in a single weekend.", unit: "points",
       tiers: [[50, 2], [80, 3], [110, 4]] },
-    { key: "season_points", name: "Season Points", text: "Points in one season.", unit: "points",
-      tiers: [[250, 1], [500, 2], [1000, 3], [1500, 4]] },
+    { key: "season_points", name: "Season Points", text: "Prediction and Market points in one season.", unit: "points",
+      tiers: [[500, 1], [1000, 2], [2000, 3], [3000, 4]] },
     { key: "regular", name: "Regular", text: "Sessions scored, all seasons.", unit: "sessions",
       tiers: [[10, 1], [30, 2], [60, 3], [120, 4]] },
     { key: "ever_present", name: "Ever-present", text: "Longest run of consecutive approved sessions you scored in, within one season.", unit: "sessions in a row",
       tiers: [[10, 2], [20, 3], [40, 4]] },
-    { key: "leader", name: "Leader", text: "Rounds spent first in the standings.", unit: "rounds",
+    { key: "leader", name: "Leader", text: "Rounds spent first in the Championship.", unit: "rounds",
       tiers: [[1, 2], [5, 3], [12, 4]] },
     { key: "comeback", name: "Comeback", text: "Rounds where you gained two or more places in the standings.", unit: "rounds",
       tiers: [[1, 2], [3, 3], [6, 4]] },
     { key: "sharp_shooter", name: "Sharp Shooter", text: "Sessions with at least 85% of your predicted slots right.", unit: "sessions",
       tiers: [[1, 2], [5, 3], [15, 4]] },
     { key: "title_caller", name: "Title Caller", text: "Your Drivers' or Constructors' champion pick finished 1st. Each correct call counts once; calls add up over seasons.", unit: "champions called",
-      tiers: [[1, 2], [2, 3], [4, 4]] }
+      tiers: [[1, 2], [2, 3], [4, 4]] },
+    { key: "market_points", name: "Market Points", text: "Driver Market points in one season.", unit: "points",
+      tiers: [[250, 1], [500, 2], [1000, 3], [1500, 4]] },
+    { key: "big_haul", name: "Big Haul", text: "Your best single Market weekend.", unit: "points",
+      tiers: [[60, 2], [90, 3], [120, 4]] },
+    { key: "top_market", name: "Top of the Market", text: "Weekends with the highest Market score.", unit: "weekends",
+      tiers: [[1, 2], [5, 3], [12, 4]] },
+    { key: "loyal_manager", name: "Loyal Manager", text: "Weekends entered with a full team.", unit: "weekends",
+      tiers: [[1, 1], [5, 2], [12, 3], [24, 4]] }
+  ];
+
+  // Hidden badges (migration 044): shown only once earned, so they are not listed in DEFS.
+  var HIDDEN = [
+    ["set_and_forget", "Set and Forget", "Five weekends in a row without a transfer.", "weekends", 5, "regular"],
+    ["panic_buyer", "Panic Buyer", "Two or more paid transfers in one weekend.", "times", 1, "comeback"],
+    ["participation_trophy", "Participation Trophy", "A Market weekend with 0 points.", "times", 1, "session_winner"],
+    ["backmarkers", "Backmarkers", "All three of your drivers finished outside the top 8 of a race.", "times", 1, "ever_present"],
+    ["family_business", "Family Business", "Two drivers and the constructor from the same team.", "times", 1, "weekend_double"],
+    ["jinx", "The Jinx", "Your predicted race winner retired.", "times", 1, "dnf_oracle"],
+    ["broken_crystal_ball", "Broken Crystal Ball", "Scored 0 on a session you predicted.", "times", 1, "sharp_eye"],
+    ["second_thoughts", "Second Thoughts", "Changed your predicted race winner twice before the lock.", "changes", 2, "sharp_shooter"],
+    ["deja_vu", "D\u00e9j\u00e0 Vu", "The same predicted winner in three GPs in a row.", "GPs in a row", 3, "big_weekend"],
+    ["commitment_issues", "Commitment Issues", "Changed one prediction three times before the lock.", "changes", 3, "fastest_lap_caller"],
+    ["contrarian", "The Contrarian", "Got something right that nobody else in the group predicted.", "times", 1, "title_caller"]
   ];
 
   var BY_KEY = {};
   DEFS.forEach(function (d) { BY_KEY[d.key] = d; });
+  HIDDEN.forEach(function (h) {
+    BY_KEY[h[0]] = { key: h[0], name: h[1], text: h[2], unit: h[3], tiers: [[h[4], 3]], hidden: true };
+    EMBLEM[h[0]] = EMBLEM[h[5]];      // the hidden badges reuse the existing emblems
+  });
+  EMBLEM.market_points = EMBLEM.season_points;
+  EMBLEM.big_haul = EMBLEM.big_weekend;
+  EMBLEM.top_market = EMBLEM.leader;
+  EMBLEM.loyal_manager = EMBLEM.regular;
 
   root.LO_ACH = { DEFS: DEFS, BY_KEY: BY_KEY, STEP_LABEL: STEP_LABEL, badgeSvg: badgeSvg, COLORS: C };
   if (typeof module !== "undefined" && module.exports) { module.exports = root.LO_ACH; }
