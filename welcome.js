@@ -1,6 +1,7 @@
 // Lights Out: welcome flow for new players.
 //   Home page:    a "Getting started" card for signed-in players, with the steps that make the game work (join the league,
-//                 design a helmet, learn the rules, turn on reminders, pick the champions, make a first prediction).
+//                 design a helmet, learn the rules, turn on reminders, pick the champions, make a first prediction,
+//                 pick a Driver Market team). The Market step keeps showing, even after "Hide", until a full team is saved.
 //                 It ticks the steps off by itself and disappears when everything is done (or for two weeks when the player hides it).
 //   Account page: an invite link, account.html?invite=CODE, fills in the invite code for the player (and remembers it
 //                 through sign-up and e-mail confirmation). The code is removed from the address bar once it has been read.
@@ -79,7 +80,7 @@
     // "Hide" keeps the card away for two weeks; after that it comes back if something new needs doing (for example the
     // season picks of a new season).
     var hiddenAt = Number(read(hiddenKey));
-    if (hiddenAt && Date.now() - hiddenAt < 14 * 24 * 3600 * 1000) { return; }
+    var hidden = !!hiddenAt && Date.now() - hiddenAt < 14 * 24 * 3600 * 1000;
 
     return Promise.all([
       count(client.from("group_members").select("user_id").eq("user_id", uid).limit(1)),
@@ -87,7 +88,9 @@
       count(client.from("push_subscriptions").select("endpoint").eq("user_id", uid).limit(1)),
       count(client.from("predictions").select("session_id").eq("user_id", uid).limit(1)),
       count(client.from("season_prediction_windows").select("season, is_open, late_open")),
-      count(client.from("season_predictions").select("season").eq("user_id", uid))
+      count(client.from("season_predictions").select("season").eq("user_id", uid)),
+      count(client.from("fantasy_settings").select("enabled").eq("season", 2027)),
+      count(client.from("fantasy_team_log").select("id, slot, asset_id").eq("season", 2027).eq("user_id", uid).order("id", { ascending: true }))
     ]).then(function (res) {
       var member = res[0] === null ? null : res[0].length > 0;
       var avatar = res[1] === null ? null : !!(res[1][0] && res[1][0].avatar);
@@ -117,18 +120,28 @@
           href: "predict.html", cta: "Pick",
           done: picked.some(function (p) { return p.season === open; }) });
       }
+      // the Market step: only while the market is on, and done only when the latest entry of all four seats holds someone
+      if (member && res[6] && res[6][0] && res[6][0].enabled && res[7] !== null) {
+        var seats = {};
+        res[7].forEach(function (row) { seats[row.slot] = row.asset_id; });
+        steps.splice(1, 0, { title: "Pick your Market team", market: true, href: "market.html", cta: "Pick",
+          hint: "Three drivers and a constructor. The team carries over and scores every weekend.",
+          done: ["d1", "d2", "d3", "c"].every(function (k) { return !!seats[k]; }) });
+      }
       if (predicted !== null) {
         steps.push({ title: "Make your first prediction", hint: "Qualifying and Race are open before every Grand Prix.", href: "predict.html", cta: "Predict", done: predicted });
       }
 
+      if (hidden) { steps = steps.filter(function (s) { return s.market && !s.done; }); }
+
       var left = steps.filter(function (s) { return !s.done; });
       if (left.length === 0) { return; }
 
-      render(steps, left.length, hiddenKey);
+      render(steps, left.length, hiddenKey, hidden);
     });
   }).catch(function () { /* the card is optional: never get in the way of the page */ });
 
-  function render(steps, left, hiddenKey) {
+  function render(steps, left, hiddenKey, onlyMarket) {
     var done = steps.length - left;
     var card = el("section", "wl");
     card.id = "welcome";
@@ -137,7 +150,7 @@
     var head = el("div", "wl-head");
     var titles = el("div");
     titles.appendChild(el("p", "wl-eyebrow", "Getting started"));
-    titles.appendChild(el("h2", "wl-title", done === 0 ? "Welcome to Lights Out" : done + " of " + steps.length + " done"));
+    titles.appendChild(el("h2", "wl-title", onlyMarket ? "One thing left" : done === 0 ? "Welcome to Lights Out" : done + " of " + steps.length + " done"));
     head.appendChild(titles);
 
     var lights = el("div", "wl-lights");
@@ -148,7 +161,7 @@
     var hide = el("button", "wl-hide", "Hide");
     hide.type = "button";
     hide.addEventListener("click", function () { store(hiddenKey, String(Date.now())); card.remove(); });
-    head.appendChild(hide);
+    if (!onlyMarket) { head.appendChild(hide); }
     card.appendChild(head);
 
     var list = el("ol", "wl-steps");
