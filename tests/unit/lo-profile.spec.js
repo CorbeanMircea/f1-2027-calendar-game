@@ -22,12 +22,12 @@ function databasePatterns() {
 
 // ---------------------------------------------------------------- Levels
 test.describe("levels", function () {
-  test("level 1 needs no XP and the first levels follow 40 x (n-1)^1.6", function () {
+  test("level 1 needs no XP and the first levels follow 100 x (n-1)^1.6", function () {
     expect(profile.xpForLevel(1)).toBe(0);
     expect(profile.xpForLevel(0)).toBe(0);
     expect(profile.xpForLevel(-3)).toBe(0);
-    // 40 x 1, 40 x 2^1.6, 40 x 3^1.6, 40 x 4^1.6, each rounded (calculated by hand)
-    expect([2, 3, 4, 5].map(function (n) { return profile.xpForLevel(n); })).toEqual([40, 121, 232, 368]);
+    // 100 x 1, 100 x 2^1.6, 100 x 3^1.6, 100 x 4^1.6, each rounded (calculated by hand)
+    expect([2, 3, 4, 5].map(function (n) { return profile.xpForLevel(n); })).toEqual([100, 303, 580, 919]);
   });
 
   test("every level needs more XP than the one before, in whole numbers", function () {
@@ -40,13 +40,13 @@ test.describe("levels", function () {
   test("the published formula holds for every level up to the cap of 50", function () {
     expect(profile.LEVEL_CAP).toBe(50);
     for (let n = 2; n <= 50; n++) {
-      expect(profile.xpForLevel(n)).toBe(Math.round(40 * Math.pow(n - 1, 1.6)));
+      expect(profile.xpForLevel(n)).toBe(Math.round(100 * Math.pow(n - 1, 1.6)));
     }
   });
 
-  test("a new player has 0 XP, is level 1 and needs 40 XP for the next level", function () {
+  test("a new player has 0 XP, is level 1 and needs 100 XP for the next level", function () {
     expect(profile.levelFor(0)).toEqual({
-      xp: 0, level: 1, floor: 0, ceil: 40, into: 0, toNext: 40, progress: 0, maxed: false,
+      xp: 0, level: 1, floor: 0, ceil: 100, into: 0, toNext: 100, progress: 0, maxed: false,
     });
   });
 
@@ -57,10 +57,10 @@ test.describe("levels", function () {
     }
   });
 
-  test("progress inside a level: 180 XP is level 3, 59 of 111 points in", function () {
-    const r = profile.levelFor(180);
-    expect([r.level, r.floor, r.ceil, r.into, r.toNext, r.maxed]).toEqual([3, 121, 232, 59, 52, false]);
-    expect(r.progress).toBeCloseTo(59 / 111, 10);
+  test("progress inside a level: 450 XP is level 3, 147 of 277 points in", function () {
+    const r = profile.levelFor(450);
+    expect([r.level, r.floor, r.ceil, r.into, r.toNext, r.maxed]).toEqual([3, 303, 580, 147, 130, false]);
+    expect(r.progress).toBeCloseTo(147 / 277, 10);
   });
 
   test("level 50 is the cap: no next level, full progress, and more XP changes nothing", function () {
@@ -77,7 +77,7 @@ test.describe("levels", function () {
       const r = profile.levelFor(bad);
       expect([r.xp, r.level]).toEqual([0, 1]);
     });
-    expect(profile.levelFor("130").level).toBe(3);
+    expect(profile.levelFor("310").level).toBe(3);
     expect(profile.levelFor(130.9).xp).toBe(130);
   });
 

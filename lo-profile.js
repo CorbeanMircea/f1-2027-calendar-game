@@ -4,11 +4,11 @@
   "use strict";
 
   // ---------- Levels ----------
-  // XP is the player's lifetime points. Level n needs 40 * (n - 1)^1.6 XP in total.
+  // XP is the player's lifetime points. Level n needs 100 * (n - 1)^1.6 XP in total.
   var LEVEL_CAP = 50;
 
   function xpForLevel(n) {
-    return n <= 1 ? 0 : Math.round(40 * Math.pow(n - 1, 1.6));
+    return n <= 1 ? 0 : Math.round(100 * Math.pow(n - 1, 1.6));
   }
 
   function levelFor(xp) {
