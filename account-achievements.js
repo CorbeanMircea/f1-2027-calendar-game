@@ -4,6 +4,21 @@
 (function () {
   "use strict";
 
+  // Every public badge is listed from the start. The database only returns the prediction badges once a player
+  // has a score, so the missing ones are added as locked. Hidden badges are never added.
+  function withLocked(rows, defs) {
+    var have = {};
+    (rows || []).forEach(function (r) { have[r.achievement] = r; });
+    var listed = defs.map(function (d) {
+      return have[d.key] || { achievement: d.key, progress: 0, level: 0, max_level: d.tiers.length, step: 0,
+        next_target: d.tiers[0][0], next_step: d.tiers[0][1], earned_round: null, earned_event: null };
+    });
+    var known = {};
+    defs.forEach(function (d) { known[d.key] = true; });
+    return listed.concat((rows || []).filter(function (r) { return !known[r.achievement]; }));   // earned hidden badges
+  }
+  window.LO_ACH_PAGE = { withLocked: withLocked };
+
   var card = document.getElementById("ach-card");
   var AP = window.AccountProfile;
   var A = window.LO_ACH;
@@ -152,11 +167,7 @@
       .then(function (res) {
         if (token !== state.token) { return; }
         if (res.error) { return failure(res.error); }
-        var rows = res.data || [];
-        if (rows.length === 0) {
-          showState("Achievements start after your first scored session.");
-          return;
-        }
+        var rows = withLocked(res.data, A.DEFS);
         showState("");
         render(rows, user.id);
       }).catch(failure);
