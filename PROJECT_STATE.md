@@ -204,7 +204,7 @@ This section supersedes older statements above about migrations, leaderboards, X
 - Database: 043 Market points count as XP; 044 Market and hidden achievements, prediction_history, lo_achievements(); 045 Season Points targets 500/1000/2000/3000. All run on live; tests passed.
 - Achievements: 14 original + Market Points, Big Haul, Top of the Market, Loyal Manager + 11 hidden one-time badges (Step III, purple). Changes counted for Second Thoughts and Commitment Issues start at 044.
 - Still to check after the first approved 2027 results (season opens 12 Mar): a weekend sheet, Championship totals, XP and badges.
-- Open design review (30 Dec): some new badge emblems need revision (Second Thoughts, Deja Vu, The Jinx first). Not implemented.
+- All badge emblems reviewed and 16 redrawn (30 Dec).
 - Tests reported by the owner: npm test 164 passed (30 Dec); local database tests 88 and desktop smoke 52 passed (29 Dec).
 
 ## Testing (as reported by the owner, 12 Dec 2026; not re-run for this update)

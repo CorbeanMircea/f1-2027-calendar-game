@@ -46,7 +46,8 @@
     var s = c.step;
     if (c.special) {
       if (role === "main") { return s === 4 ? C.secret : C.white; }
-      if (role === "accent" || role === "red") { return C.secret; }
+      if (role === "accent") { return C.secret; }
+      if (role === "red") { return C.red; }      // red still means something went wrong
       if (role === "dark") { return s === 4 ? C.ink : C.plate; }
     }
     if (role === "main") { return s === 4 ? C.yellow : C.white; }
@@ -490,6 +491,90 @@
     out += sh(c, rectD(32, 17, 4, 4), "accent") + sh(c, rectD(25, 18, 6, 2), "red");
     out += sh(c, polyD([[25, 15], [19, 19], [25, 23]]), "red");
     return out;
+  };
+
+  // ---------- Redrawn emblems (30 Dec): one clear picture per unlock rule, readable at 56 px ----------
+  function at(x, y, k, body) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + body + "</g>"; }
+  function carD(c, x, y, k, role) {      // a small side-on race car, 20 x 9 before scaling
+    return at(x, y, k, sh(c, "M0 6V3H2V5H6L8 2H12L13 4L20 6V7H0Z", role) + sh(c, circleD(4.5, 7, 2.4) + circleD(15.5, 7, 2.4), "accent"));
+  }
+  EMBLEM.sharp_shooter = function (c) {      // an arrow in the middle of a round target
+    return sh(c, ringD(18, 22, 16, 3), "main") + sh(c, ringD(18, 22, 9, 3), "main") + sh(c, circleD(18, 22, 2.6), "red") +
+      sh(c, barD(19, 21, 35, 5, 3), "accent") + sh(c, polyD([[31, 2], [34, 6], [38, 9], [32, 8]]), "accent");
+  };
+  EMBLEM.market_points = function (c) {      // a stack of coins and a rising arrow
+    var out = "";
+    [33, 27, 21, 15].forEach(function (y, i) { out += sh(c, rectD(3, y, 19, 4.6), i === 3 ? "accent" : "main"); });
+    return out + sh(c, barD(31, 36, 31, 13, 5), "accent") + sh(c, polyD([[24, 15], [31, 3], [38, 15]]), "accent");
+  };
+  EMBLEM.big_haul = function (c) {      // one overflowing sack: a single big weekend
+    return sh(c, "M15 13H25C33 18 37 25 36 31Q35 38 28 38H12Q5 38 4 31C3 25 7 18 15 13Z", "main") +
+      sh(c, rectD(14, 11, 12, 3.5), "accent") + sh(c, polyD([[15, 11], [12, 3], [18, 6], [20, 1], [23, 6], [29, 3], [25, 11]]), "accent") +
+      sh(c, barD(20, 19, 20, 33, 3.4), "dark") + sh(c, barD(13, 26, 27, 26, 3.4), "dark");
+  };
+  EMBLEM.top_market = function (c) {      // first place: a podium with a crown on the top step
+    return sh(c, rectD(13, 18, 14, 20), "main") + sh(c, rectD(2, 27, 11, 11), "main") + sh(c, rectD(27, 31, 11, 7), "main") +
+      sh(c, polyD([[11, 14], [10, 2], [16, 8], [20, 1], [24, 8], [30, 2], [29, 14]]), "accent") + at(17.5, 22, 0.4, sh(c, polyD(ONE), "dark"));
+  };
+  EMBLEM.loyal_manager = function (c) {      // all four seats filled: three drivers and a car
+    var out = "";
+    [8, 20, 32].forEach(function (x) { out += sh(c, circleD(x, 8, 4.2), "main") + sh(c, "M" + (x - 5.5) + " 21Q" + x + " 9 " + (x + 5.5) + " 21Z", "main"); });
+    return out + carD(c, 5, 24, 1.5, "accent");
+  };
+  EMBLEM.set_and_forget = function (c) {      // a locked padlock over five weekends
+    var out = ln(c, "M12 17V11Q12 3 20 3Q28 3 28 11V17", "main", 3.6) + sh(c, rectD(7, 16, 26, 16), "main") +
+      sh(c, circleD(20, 22, 2.8), "dark") + sh(c, rectD(18.6, 23, 2.8, 6), "dark");
+    for (var i = 0; i < 5; i++) { out += sh(c, rectD(5 + i * 6.5, 35, 4, 4), "accent"); }
+    return out;
+  };
+  EMBLEM.panic_buyer = function (c) {      // two swaps and an alarm: transfers that cost points
+    return sh(c, barD(3, 11, 20, 11, 4), "main") + sh(c, polyD([[18, 4], [27, 11], [18, 18]]), "main") +
+      sh(c, barD(27, 29, 10, 29, 4), "main") + sh(c, polyD([[12, 22], [3, 29], [12, 36]]), "main") +
+      sh(c, rectD(32, 6, 6, 20), "red") + sh(c, rectD(32, 30, 6, 6), "red");
+  };
+  EMBLEM.participation_trophy = function (c) {      // a rosette for scoring 0
+    return sh(c, polyD([[11, 24], [6, 39], [13, 36], [18, 39], [20, 26]]), "accent") + sh(c, polyD([[29, 24], [34, 39], [27, 36], [22, 39], [20, 26]]), "accent") +
+      sh(c, circleD(20, 16, 15), "main") + sh(c, ringD(20, 16, 11.5, 1.6), "accent") + (c.locked ? "" : sh(c, rectD(15, 8, 10, 16), "dark") + sh(c, rectD(18.5, 11.5, 3, 9), "main"));
+  };
+  EMBLEM.backmarkers = function (c) {      // three cars below the top-8 line
+    var out = digit(c, "8", 3, 1, 9, 15, 2.6);
+    out += sh(c, rectD(15, 7, 5, 3), "red") + sh(c, rectD(23, 7, 5, 3), "red") + sh(c, rectD(31, 7, 6, 3), "red");
+    return out + carD(c, 1, 20, 0.95, "main") + carD(c, 21, 20, 0.95, "main") + carD(c, 11, 30, 0.95, "main");
+  };
+  EMBLEM.family_business = function (c) {      // two drivers and a car under one roof
+    return sh(c, polyD([[1, 17], [20, 2], [39, 17], [34, 17], [20, 7], [6, 17]]), "accent") +
+      sh(c, circleD(13, 18, 4.5) + circleD(27, 18, 4.5), "main") + carD(c, 6, 27, 1.4, "main");
+  };
+  EMBLEM.jinx = function (c) {      // lightning splits the predicted winner
+    return at(8, 4, 1.05, sh(c, polyD(ONE), "main")) + sh(c, polyD([[35, 1], [20, 21], [27, 21], [13, 39], [21, 25], [15, 25], [26, 1]]), "dark") +
+      sh(c, polyD([[34, 2], [22, 19], [30, 19], [15, 37], [22, 23], [17, 23], [27, 2]]), "red");
+  };
+  EMBLEM.broken_crystal_ball = function (c) {      // a cracked ball on its stand
+    return sh(c, circleD(20, 17, 15.5), "main") + sh(c, polyD([[9, 30], [31, 30], [35, 39], [5, 39]]), "accent") +
+      sh(c, polyD([[22, 1], [16, 12], [22, 16], [15, 23], [20, 33], [23, 25], [20, 22], [27, 15], [21, 11], [27, 3]]), "dark") +
+      sh(c, barD(16, 12, 8, 10, 1.8), "dark") + sh(c, barD(27, 15, 33, 20, 1.8), "dark");
+  };
+  EMBLEM.second_thoughts = function (c) {      // a change of mind about first place: a loop around the 1
+    return ln(c, "M6 24Q2 6 20 4Q29 3 33 9", "accent", 3.6) + sh(c, polyD([[38, 4], [37, 16], [26, 12]]), "accent") +
+      ln(c, "M34 16Q38 34 20 36Q11 37 7 31", "accent", 3.6) + sh(c, polyD([[2, 36], [3, 24], [14, 28]]), "accent") +
+      at(14.5, 10, 0.62, sh(c, polyD(ONE), "main"));
+  };
+  EMBLEM.deja_vu = function (c) {      // the same flag three times
+    var out = "";
+    [[2, 2], [10, 12], [18, 22]].forEach(function (p, i) {
+      out += sh(c, rectD(p[0], p[1], 2.5, 17), i === 2 ? "accent" : "main") + sh(c, polyD([[p[0] + 3, p[1]], [p[0] + 19, p[1]], [p[0] + 14, p[1] + 5], [p[0] + 19, p[1] + 10], [p[0] + 3, p[1] + 10]]), i === 2 ? "accent" : "main");
+    });
+    return out;
+  };
+  EMBLEM.commitment_issues = function (c) {      // a big eraser-tipped pencil over three crossed-out tries
+    var out = "";
+    [6, 15, 24].forEach(function (y) { out += sh(c, barD(2, y + 3, 15, y + 3, 3), "main") + sh(c, barD(4, y + 6, 13, y, 1.8), "red"); });
+    return out + sh(c, barD(21, 29, 34, 9, 8), "accent") + sh(c, barD(34.5, 8.2, 37, 4.3, 8), "red") + sh(c, polyD([[17.5, 27], [24.5, 31.5], [17, 37]]), "main");
+  };
+  EMBLEM.contrarian = function (c) {      // three go one way, one goes the other
+    var out = "";
+    [5, 15, 25].forEach(function (y) { out += sh(c, barD(2, y, 17, y, 3.4), "main") + sh(c, polyD([[16, y - 5], [23, y], [16, y + 5]]), "main"); });
+    return out + sh(c, barD(38, 34, 17, 34, 5), "accent") + sh(c, polyD([[19, 27], [8, 34], [19, 40]]), "accent");
   };
 
   root.LO_ACH = { DEFS: DEFS, BY_KEY: BY_KEY, STEP_LABEL: STEP_LABEL, badgeSvg: badgeSvg, COLORS: C };
