@@ -132,7 +132,7 @@ All predictions are optional. Results are scored only after an admin approves th
 
 ## Profile, XP and levels
 - profiles.avatar (helmet code) is set only through set_avatar. XP is lifetime points over all seasons (player_xp).
-- Level n needs 40 x (n-1)^1.6 XP, cap 50. Seven ranks with badges (lo-profile.js). Level-up banner uses localStorage.
+- Level n needs 100 x (n-1)^1.6 XP (was 40 until 043; XP includes Market points), cap 50. Seven ranks with badges (lo-profile.js). Level-up banner uses localStorage.
 - Statistics views (023): player_session_stats, player_season_stats, player_event_progress.
 - Achievements (024, 029): computed, not stored. 14 achievements in player_achievements_all. Emblems and display text in
   lo-achievements.js (thresholds there are for the sheet only; the view is the source of truth). Design-review page badges.html (not linked).
@@ -194,13 +194,18 @@ Pages: index, account, predict, leaderboard, picks, scorecard, admin, reset-pass
   original as assets/portraits-originals/<code>.jpg, add the credits row in an editor, run `npm install --no-save sharp` once, then
   `node tools/optimize-portraits.mjs`, and commit the .webp, credits.csv and portraits.js.
 
-## Driver Market (fantasy), added December 2026
-- Separate game on market.html: 3 drivers + 1 constructor. Rules are in how-to-play.html (#market); settings live in fantasy_settings.
-- Off until fantasy_settings.enabled is true (Admin). Launch event: bahrain-2027.
-- Database: migrations 040 to 042. Front end: market*.js and market*.css; 2026 figures in data/stats-2026.json (static).
-- Market has compare with radar chart, value and form figures, timing tower with arrival animation, weekend timing sheet.
-- Navigation: "Market" is in the top and phone bars (site-nav.js). The leaderboard is reached from the Predict / Leaderboard switch (section-switch.css).
-- Still to check after the first approved 2027 results: one weekend timing sheet against the official result.
+## Driver Market (fantasy), Championship and newer achievements (updated 30 Dec 2026)
+This section supersedes older statements above about migrations, leaderboards, XP and the achievement count.
+- Market (market.html): 3 drivers + 1 constructor, $100M, 2 free transfers, 4 points per extra one. Enabled on live (28 Dec). Migrations 040 to 042.
+- Market tabs: Garage, Market (search, filters, sort, compare with radar chart: keep the radar), Leaderboard (timing tower), Weekends (timing sheet). 2026 figures: data/stats-2026.json.
+- Three standings: Predict > Leaderboard (predictions + season picks); Market > Leaderboard; Championship (overall.html, lo-overall.js) = plain sum of both, decides the league, also drives home standings and the League battle card. No tie-break (tied players share a rank).
+- Navigation (site-nav.js): Home, Predictions, Market, Championship, Account. Predict / Leaderboard / Scores switch (section-switch.css). The old Championship tab on leaderboard.html is now "F1 standings".
+- Home getting-started card (welcome.js) keeps showing the Market team step until all four seats are saved.
+- Database: 043 Market points count as XP; 044 Market and hidden achievements, prediction_history, lo_achievements(); 045 Season Points targets 500/1000/2000/3000. All run on live; tests passed.
+- Achievements: 14 original + Market Points, Big Haul, Top of the Market, Loyal Manager + 11 hidden one-time badges (Step III, purple). Changes counted for Second Thoughts and Commitment Issues start at 044.
+- Still to check after the first approved 2027 results (season opens 12 Mar): a weekend sheet, Championship totals, XP and badges.
+- Open design review (30 Dec): some new badge emblems need revision (Second Thoughts, Deja Vu, The Jinx first). Not implemented.
+- Tests reported by the owner: npm test 164 passed (30 Dec); local database tests 88 and desktop smoke 52 passed (29 Dec).
 
 ## Testing (as reported by the owner, 12 Dec 2026; not re-run for this update)
 - Local Supabase test stack (Docker Desktop, pinned Supabase CLI 3.2.0, project lights-out-test, tests/db); production is never used for

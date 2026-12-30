@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
 
-  var C = { white: "#f3f3f0", yellow: "#ffd400", ink: "#0d0e10", plate: "#1b1e24", red: "#e0262c", line: "#4a505a" };
+  var C = { white: "#f3f3f0", yellow: "#ffd400", ink: "#0d0e10", plate: "#1b1e24", red: "#e0262c", secret: "#c5a3ff", line: "#4a505a" };
   var STEP_LABEL = ["I", "II", "III", "IV"];
 
   // ---------- Geometry helpers (all shapes are plain path data) ----------
@@ -44,6 +44,11 @@
 
   function col(c, role) {
     var s = c.step;
+    if (c.special) {
+      if (role === "main") { return s === 4 ? C.secret : C.white; }
+      if (role === "accent" || role === "red") { return C.secret; }
+      if (role === "dark") { return s === 4 ? C.ink : C.plate; }
+    }
     if (role === "main") { return s === 4 ? C.yellow : C.white; }
     if (role === "accent") { return s === 3 ? C.yellow : C.white; }
     if (role === "red") { return s >= 3 ? C.red : C.white; }
@@ -255,6 +260,23 @@
   function plate(c) {
     var s = c.step, out = "";
     if (c.locked) { return '<path d="' + PLATE + '" fill="none" stroke="' + C.line + '" stroke-width="1.5"/>'; }
+    if (c.special) {
+      out += '<path d="' + PLATE + '" fill="#1a1622"/>';
+      out += '<path d="M14 2H62V11H5Z" fill="' + C.secret + '"/>';
+      for (var secretRow = 0; secretRow < 2; secretRow++) {
+        for (var secretCell = 0; secretCell < 3; secretCell++) {
+          if ((secretRow + secretCell) % 2 === 0) {
+            out += '<rect x="' + (48.5 + secretCell * 4.5) + '" y="' + (2 + secretRow * 4.5) + '" width="4.5" height="4.5" fill="' + C.ink + '"/>';
+          }
+        }
+      }
+      out += '<path d="' + PLATE + '" fill="none" stroke="' + C.secret + '" stroke-width="1.8"/>';
+      out += '<path d="' + KEY + '" fill="none" stroke="' + C.secret + '" stroke-width="1"/>';
+      for (var secretMark = 0; secretMark < s; secretMark++) {
+        out += '<rect x="' + (25 + secretMark * 5) + '" y="61.5" width="3" height="3" fill="' + C.secret + '"/>';
+      }
+      return out;
+    }
     var edge = s === 4 ? C.yellow : C.white;
     if (s === 4) { out += '<rect x="0" y="31" width="4" height="10" fill="' + C.yellow + '"/><rect x="60" y="31" width="4" height="10" fill="' + C.yellow + '"/>'; }
     out += '<path d="' + PLATE + '" fill="' + (s === 4 ? C.ink : C.plate) + '"/>';
@@ -284,9 +306,9 @@
     var emblem = EMBLEM[key];
     if (!emblem) { return ""; }
     var s = Math.max(1, Math.min(4, step | 0 || 1));
-    var c = { step: locked ? 1 : s, locked: !!locked };
-    var w = size || 64;
     var def = BY_KEY[key];
+    var c = { step: locked ? 1 : s, locked: !!locked, special: !!(def && def.hidden) };
+    var w = size || 64;
     var label = (def ? def.name : key) + (locked ? ", locked" : ", step " + STEP_LABEL[s - 1]);
     return '<svg class="ach-badge" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 72" width="' + w + '" height="' + Math.round(w * 72 / 64) +
       '" role="img" aria-label="' + label + '">' + plate(c) + '<g transform="translate(11 19)">' + emblem(c) + "</g></svg>";
@@ -353,12 +375,122 @@
   DEFS.forEach(function (d) { BY_KEY[d.key] = d; });
   HIDDEN.forEach(function (h) {
     BY_KEY[h[0]] = { key: h[0], name: h[1], text: h[2], unit: h[3], tiers: [[h[4], 3]], hidden: true };
-    EMBLEM[h[0]] = EMBLEM[h[5]];      // the hidden badges reuse the existing emblems
+    EMBLEM[h[0]] = EMBLEM[h[5]];
   });
-  EMBLEM.market_points = EMBLEM.season_points;
-  EMBLEM.big_haul = EMBLEM.big_weekend;
-  EMBLEM.top_market = EMBLEM.leader;
-  EMBLEM.loyal_manager = EMBLEM.regular;
+  EMBLEM.market_points = function (c) {
+    var out = sh(c, rectD(3, 5, 2.5, 31), "main") + sh(c, rectD(3, 34, 34, 2.5), "main");
+    out += sh(c, rectD(8, 24, 6, 10), "main") + sh(c, rectD(18, 17, 6, 17), "main");
+    out += sh(c, rectD(28, 8, 6, 26), "accent");
+    return out;
+  };
+  EMBLEM.big_haul = function (c) {
+    var out = sh(c, polyD([[10, 4], [30, 4], [28, 20], [24, 25], [16, 25], [12, 20]]), "main");
+    out += sh(c, polyD([[10, 7], [5, 7], [6, 16], [13, 21]]), "accent");
+    out += sh(c, polyD([[30, 7], [35, 7], [34, 16], [27, 21]]), "accent");
+    out += sh(c, rectD(18, 24, 4, 8), "accent") + sh(c, rectD(12, 32, 16, 4), "main");
+    return out;
+  };
+  EMBLEM.top_market = function (c) {
+    var out = sh(c, polyD([[20, 2], [24, 11], [34, 12], [27, 19], [29, 29], [20, 24], [11, 29], [13, 19], [6, 12], [16, 11]]), "accent");
+    out += sh(c, rectD(7, 31, 26, 4), "main") + sh(c, rectD(11, 36, 18, 3), "main");
+    return out;
+  };
+  EMBLEM.loyal_manager = function (c) {
+    var out = sh(c, circleD(20, 8, 4), "accent");
+    out += sh(c, circleD(8, 15, 3), "main") + sh(c, circleD(32, 15, 3), "main");
+    out += sh(c, polyD([[14, 14], [18, 12], [22, 12], [26, 14], [29, 28], [11, 28]]), "main");
+    out += sh(c, polyD([[2, 22], [8, 18], [13, 20], [15, 30], [2, 30]]), "accent");
+    out += sh(c, polyD([[27, 20], [32, 18], [38, 22], [38, 30], [25, 30]]), "accent");
+    out += sh(c, rectD(7, 32, 26, 4), "main");
+    return out;
+  };
+  EMBLEM.set_and_forget = function (c) {
+    var out = ln(c, "M5 8H35V35H5Z", "main", 2);
+    out += sh(c, rectD(5, 8, 30, 5), "accent");
+    out += sh(c, rectD(10, 4, 3, 8), "main") + sh(c, rectD(27, 4, 3, 8), "main");
+    out += digit(c, "5", 13, 16, 14, 17, 3);
+    out += sh(c, circleD(31, 31, 5), "main") + sh(c, barD(28, 31, 30, 33, 1.8), "accent") + sh(c, barD(30, 33, 34, 28, 1.8), "accent");
+    return out;
+  };
+  EMBLEM.panic_buyer = function (c) {
+    var out = sh(c, polyD([[4, 7], [25, 7], [37, 19], [19, 37], [4, 22]]), "main");
+    out += sh(c, circleD(10, 13, 2), "dark");
+    out += sh(c, polyD([[23, 10], [16, 22], [21, 22], [17, 32], [29, 18], [23, 18]]), "accent");
+    out += sh(c, barD(6, 34, 13, 27, 2), "red");
+    return out;
+  };
+  EMBLEM.participation_trophy = function (c) {
+    var out = sh(c, polyD([[10, 5], [30, 5], [28, 17], [24, 22], [16, 22], [12, 17]]), "main");
+    out += sh(c, polyD([[10, 8], [5, 8], [6, 15], [13, 19]]), "accent");
+    out += sh(c, polyD([[30, 8], [35, 8], [34, 15], [27, 19]]), "accent");
+    out += sh(c, ringD(20, 13, 4.5, 1.7), "red");
+    out += sh(c, rectD(18, 22, 4, 8), "main") + sh(c, rectD(12, 30, 16, 4), "main");
+    return out;
+  };
+  EMBLEM.backmarkers = function (c) {
+    var out = sh(c, rectD(34, 3, 2, 33), "accent") + flagCells(c, 27, 3, 2, 4, 3.5, 1, "main");
+    function car(x, y, role) {
+      return sh(c, polyD([[x, y + 5], [x + 3, y + 2], [x + 9, y + 2], [x + 12, y + 5], [x + 13, y + 8], [x - 1, y + 8]]), role) +
+        sh(c, circleD(x + 2, y + 9, 1.7), "dark") + sh(c, circleD(x + 10, y + 9, 1.7), "dark");
+    }
+    out += car(3, 5, "main") + car(8, 16, "accent") + car(3, 27, "main");
+    return out;
+  };
+  EMBLEM.family_business = function (c) {
+    var out = sh(c, circleD(13, 12, 6), "main") + sh(c, circleD(27, 12, 6), "main");
+    out += sh(c, polyD([[5, 30], [7, 21], [13, 18], [19, 21], [21, 30]]), "accent");
+    out += sh(c, polyD([[19, 30], [21, 21], [27, 18], [33, 21], [35, 30]]), "accent");
+    out += sh(c, polyD([[9, 31], [20, 27], [31, 31], [28, 36], [12, 36]]), "main");
+    out += sh(c, rectD(16, 30, 8, 2.5), "red");
+    return out;
+  };
+  EMBLEM.jinx = function (c) {
+    var out = sh(c, rectD(5, 3, 2, 33), "main") + flagCells(c, 8, 4, 5, 4, 4.5, 1, "main");
+    out += digit(c, "1", 16, 14, 10, 19, 2.5);
+    out += sh(c, barD(24, 17, 36, 29, 3.4), "red") + sh(c, barD(36, 17, 24, 29, 3.4), "red");
+    return out;
+  };
+  EMBLEM.broken_crystal_ball = function (c) {
+    var out = sh(c, ringD(20, 19, 16, 2.2), "main");
+    out += sh(c, circleD(20, 19, 7), "accent");
+    out += ln(c, "M20 3L17 12L22 17L16 22L20 27L16 35", "red", 2.2);
+    out += ln(c, "M17 12L10 10M22 17L30 13M16 22L8 27M20 27L29 32", "main", 1.6);
+    return out;
+  };
+  EMBLEM.second_thoughts = function (c) {
+    var out = digit(c, "1", 15, 11, 10, 19, 2.4);
+    out += sh(c, barD(7, 9, 13, 9, 2), "main") + sh(c, polyD([[7, 9], [11, 5], [11, 13]]), "accent");
+    out += sh(c, barD(27, 31, 33, 31, 2), "main") + sh(c, polyD([[33, 31], [29, 27], [29, 35]]), "accent");
+    out += sh(c, barD(8, 17, 12, 13, 1.6), "red") + sh(c, barD(28, 27, 32, 23, 1.6), "red");
+    return out;
+  };
+  EMBLEM.deja_vu = function (c) {
+    var out = "";
+    [4, 15, 26].forEach(function (x, i) {
+      out += sh(c, rectD(x, 6 + (i === 1 ? 0 : 4), 8, 25), i === 1 ? "accent" : "main");
+      out += digit(c, "1", x + 2.4, 11 + (i === 1 ? 0 : 4), 3.5, 14, 1);
+    });
+    out += sh(c, rectD(4, 34, 30, 2), "red");
+    return out;
+  };
+  EMBLEM.commitment_issues = function (c) {
+    var out = ln(c, "M4 5H29V34H4Z", "main", 2);
+    out += sh(c, rectD(8, 10, 4, 4), "accent") + sh(c, rectD(8, 19, 4, 4), "main") + sh(c, rectD(8, 28, 4, 3), "main");
+    out += sh(c, rectD(15, 11, 10, 2), "main") + sh(c, rectD(15, 20, 10, 2), "main") + sh(c, rectD(15, 28, 7, 2), "main");
+    out += sh(c, barD(23, 29, 35, 17, 3), "accent");
+    out += sh(c, polyD([[31, 15], [37, 15], [37, 21]]), "red");
+    return out;
+  };
+  EMBLEM.contrarian = function (c) {
+    var out = "";
+    [7, 17, 27].forEach(function (y) {
+      out += sh(c, rectD(3, y, 4, 4), "main") + sh(c, rectD(10, y + 1, 13, 2), "main");
+      out += sh(c, polyD([[23, y - 1], [29, y + 2], [23, y + 5]]), "main");
+    });
+    out += sh(c, rectD(32, 17, 4, 4), "accent") + sh(c, rectD(25, 18, 6, 2), "red");
+    out += sh(c, polyD([[25, 15], [19, 19], [25, 23]]), "red");
+    return out;
+  };
 
   root.LO_ACH = { DEFS: DEFS, BY_KEY: BY_KEY, STEP_LABEL: STEP_LABEL, badgeSvg: badgeSvg, COLORS: C };
   if (typeof module !== "undefined" && module.exports) { module.exports = root.LO_ACH; }

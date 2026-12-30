@@ -17,3 +17,26 @@ test("every badge of migration 044 has a definition and a drawing", () => {
     expect(ACH.badgeSvg(key, 1, false, 64), key).toContain("<svg");
   }
 });
+
+test("Market and hidden achievements have individual artwork in the shared badge style", () => {
+  const marketKeys = ["market_points", "big_haul", "top_market", "loyal_manager"];
+  const hiddenKeys = [
+    "set_and_forget", "panic_buyer", "participation_trophy", "backmarkers", "family_business",
+    "jinx", "broken_crystal_ball", "second_thoughts", "deja_vu", "commitment_issues", "contrarian"
+  ];
+  for (const key of marketKeys) {
+    const svg = ACH.badgeSvg(key, 3, false, 64);
+    expect(svg, key).toContain('d="M14 2H62V58L50 70H2V14Z"');
+  }
+  expect(ACH.badgeSvg("session_winner", 3, false, 64)).toContain('d="M14 2H62V58L50 70H2V14Z"');
+  for (const key of hiddenKeys) {
+    expect(ACH.BY_KEY[key], key).toMatchObject({ hidden: true });
+    const svg = ACH.badgeSvg(key, 3, false, 112);
+    expect(svg, key).toContain("<svg");
+    expect(svg, key).toContain(ACH.COLORS.secret);
+  }
+  expect(ACH.badgeSvg("market_points", 3, false, 64)).not.toContain(ACH.COLORS.secret);
+  const customKeys = marketKeys.concat(hiddenKeys);
+  const artwork = customKeys.map((key) => ACH.badgeSvg(key, 3, false, 64));
+  expect(new Set(artwork).size).toBe(customKeys.length);
+});
