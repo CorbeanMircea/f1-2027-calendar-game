@@ -12,7 +12,7 @@ const profile = loadProfile();
 
 // The avatar patterns used by the database (migration 019: the constraint and set_avatar).
 function databasePatterns() {
-  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "046_avatar_rewards.sql"), "utf8");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "047_avatar_rank_rewards.sql"), "utf8");
   const found = [];
   const re = /~ '(\^p[^']*)'/g;
   let m;
@@ -147,7 +147,7 @@ test.describe("rank badges", function () {
 test.describe("avatar codes", function () {
   test("the palettes have exactly as many entries as the database accepts", function () {
     expect([profile.PATTERNS.length, profile.COLOURS.length, profile.BASES.length, profile.VISORS.length,
-      profile.STYLES.length]).toEqual([12, 20, 10, 4, 3]);
+      profile.STYLES.length]).toEqual([15, 20, 14, 5, 3]);
   });
 
   test("a short code uses the defaults and a long code sets everything", function () {
@@ -166,8 +166,8 @@ test.describe("avatar codes", function () {
   });
 
   test("codes that are malformed or out of range are rejected", function () {
-    ["", "hello", "P3-c5-n27", "p12-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1",
-      "p0-c0-b0-v4-s0-n1", "p0-c0-b0-v0-s3-n1", "p0-c0-b0-v0-n1", " p0-c0-n1", "p0-c0-n1 ", "p-1-c0-n1"].forEach(function (code) {
+    ["", "hello", "P3-c5-n27", "p15-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b14-v0-s0-n1",
+      "p0-c0-b0-v5-s0-n1", "p0-c0-b0-v0-s3-n1", "p0-c0-b0-v0-n1", " p0-c0-n1", "p0-c0-n1 ", "p-1-c0-n1"].forEach(function (code) {
       expect([code, profile.parseAvatar(code)]).toEqual([code, null]);
     });
     expect(profile.parseAvatar(null)).toBeNull();
@@ -180,7 +180,7 @@ test.describe("avatar codes", function () {
     expect(found[0]).toBe(found[1]);
     const db = new RegExp(found[0]);
     ["p0-c0-n1", "p11-c9-n99", "p3-c5-n27", "p3-c5-b0-v1-s0-n27", "p11-c9-b9-v3-s2-n99",
-      "p12-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1", "p0-c0-b0-v4-s0-n1",
+      "p15-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b14-v0-s0-n1", "p0-c0-b0-v5-s0-n1",
       "p0-c0-b0-v0-s3-n1", "p0-c0-b0-v0-n1", "P3-c5-n27", " p0-c0-n1", "p0-c0-n1 ", "p-1-c0-n1", "hello"].forEach(function (code) {
       expect([code, profile.parseAvatar(code) !== null]).toEqual([code, db.test(code)]);
     });
@@ -209,8 +209,8 @@ test.describe("avatar codes", function () {
     }
     expect(problems).toEqual([]);
 
-    const top = { pattern: 11, colour: 19, base: 9, visor: 3, style: 2, number: 99 };
-    [["pattern", 12], ["colour", 20], ["base", 10], ["visor", 4], ["style", 3], ["number", 0], ["number", 100]].forEach(function (past) {
+    const top = { pattern: 14, colour: 19, base: 13, visor: 4, style: 2, number: 99 };
+    [["pattern", 15], ["colour", 20], ["base", 14], ["visor", 5], ["style", 3], ["number", 0], ["number", 100]].forEach(function (past) {
       const a = Object.assign({}, top);
       a[past[0]] = past[1];
       const code = profile.buildCode(a);
@@ -257,13 +257,13 @@ test.describe("avatar pictures", function () {
     expect(profile.avatarSvg("garbage", 64, "user-1")).toContain('number ' + fallback.number + '"');
   });
 
-  test("all 12 patterns draw something different, and every picture gets its own clip path id", function () {
+  test("all 15 patterns draw something different, and every picture gets its own clip path id", function () {
     const shapes = new Set();
     for (let p = 0; p < profile.PATTERNS.length; p++) {
       const svg = profile.avatarSvg({ pattern: p, colour: 1, base: 0, visor: 0, style: 0, number: 5 });
       shapes.add(svg.replace(/av\d+/g, "av"));
     }
-    expect(shapes.size).toBe(12);
+    expect(shapes.size).toBe(15);
     const first = /clipPath id="(av\d+)"/.exec(profile.avatarSvg("p0-c0-n1"));
     const second = /clipPath id="(av\d+)"/.exec(profile.avatarSvg("p0-c0-n1"));
     expect(first[1]).not.toBe(second[1]);
@@ -289,4 +289,12 @@ test("reward items round-trip through the avatar code, and the database accepts 
   for (const bad of ["p0-c0-n1-g11-t0-r0-d0", "p0-c0-n1-g0-t9-r0-d0", "p0-c0-n1-g0-t0-r7-d0", "p0-c05-n1"]) {
     expect([bad, profile.parseAvatar(bad), db.test(bad)]).toEqual([bad, null, false]);
   }
+});
+
+test("each rank promotion has a major reward, and the database holds the same list", function () {
+  expect([...new Set(profile.RANK_REWARDS.map((u) => u.level))]).toEqual(profile.RANKS.slice(1).map((r) => r.from));
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "047_avatar_rank_rewards.sql"), "utf8");
+  const rows = [...sql.matchAll(/\('([bpv])',(\d+),(\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
+  expect(rows).toEqual(profile.RANK_REWARDS.map((u) => [u.slot, u.index, u.level]));
+  expect(profile.rewardsBetween(1, 50).length).toBe(profile.UNLOCKS.length + profile.RANK_REWARDS.length);
 });

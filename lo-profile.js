@@ -115,7 +115,7 @@
   // ---------- Avatar (helmet on a tile, viewBox 64 x 64) ----------
   // Code format: p<pattern>-c<accent>-b<base>-v<visor>-s<number style>-n<number>
   // Older codes without the b/v/s part (p3-c5-n27) still work and use the defaults.
-  var PATTERNS = ["Trim", "Stripe", "Twin stripe", "Chevron", "Split", "Diagonal", "Dots", "Checker", "Front", "Cap", "Ring", "Zigzag"];
+  var PATTERNS = ["Trim", "Stripe", "Twin stripe", "Chevron", "Split", "Diagonal", "Dots", "Checker", "Front", "Cap", "Ring", "Zigzag", "Lightning", "Flames", "Champion laurel"];
 
   // Accent colours (the pattern) and base colours (the shell).
   var COLOURS = [
@@ -132,11 +132,15 @@
     { name: "Yellow", hex: "#ffd400" }, { name: "Steel", hex: "#6e7782" },
     { name: "Sand", hex: "#a98a5a" }, { name: "Sage", hex: "#5f7f66" },
     { name: "Sky", hex: "#5f7894" }, { name: "Plum", hex: "#7b5f8a" },
-    { name: "Rose", hex: "#a46f6f" }, { name: "Black", hex: "#0f1114" }
+    { name: "Rose", hex: "#a46f6f" }, { name: "Black", hex: "#0f1114" },
+    // rank rewards: 10 carbon, 11 chrome, 12 gold, 13 Legend holographic
+    { name: "Carbon", hex: "#1c1f24", finish: "carbon" }, { name: "Chrome", hex: "#b9c2cc", finish: "chrome" },
+    { name: "Gold leaf", hex: "#d9a520", finish: "gold" }, { name: "Legend holographic", hex: "#8a7cff", finish: "holo" }
   ];
   var VISORS = [
     { name: "Smoke", hex: "#0a0b0d" }, { name: "Gold", hex: "#b8892f" },
-    { name: "Mirror", hex: "#aeb8c2" }, { name: "Blue", hex: "#3f6a94" }
+    { name: "Mirror", hex: "#aeb8c2" }, { name: "Blue", hex: "#3f6a94" },
+    { name: "Rainbow", hex: "#7c4dff", finish: "rainbow" }
   ];
   var STYLES = ["White", "Accent", "Dark"];
 
@@ -153,6 +157,13 @@
   var RANK_LEVELS = [4, 8, 12, 18, 25, 35];      // kept for the rank rewards
   var ORDER = "cgdtrcgdtrcgdtcgdrtcgdcgtrdcgtdrcgtdcgrtdcg";
 
+  // one major reward at each rank promotion (migration 047)
+  var RANK_REWARDS = [
+    { level: 4, slot: "b", key: "base", index: 10 }, { level: 8, slot: "p", key: "pattern", index: 12 }, { level: 8, slot: "p", key: "pattern", index: 13 },
+    { level: 12, slot: "b", key: "base", index: 11 }, { level: 12, slot: "v", key: "visor", index: 4 }, { level: 18, slot: "b", key: "base", index: 12 },
+    { level: 25, slot: "p", key: "pattern", index: 14 }, { level: 35, slot: "b", key: "base", index: 13 }
+  ];
+
   var UNLOCKS = (function () {
     var out = [], used = {}, level = 2;
     ORDER.split("").forEach(function (slot) {
@@ -165,10 +176,18 @@
   })();
 
   function unlockLevel(key, index) {
-    var found = UNLOCKS.filter(function (u) { return u.key === key && u.index === index; })[0];
+    var found = UNLOCKS.concat(RANK_REWARDS).filter(function (u) { return u.key === key && u.index === index; })[0];
     return found ? found.level : 1;
   }
+  // everything gained after level "from" up to level "to", in level order
+  function rewardsBetween(from, to) {
+    return UNLOCKS.concat(RANK_REWARDS).filter(function (u) { return u.level > from && u.level <= to; })
+      .sort(function (a, b) { return a.level - b.level; });
+  }
   function itemName(u) {
+    if (u.key === "pattern") { return PATTERNS[u.index] + " pattern"; }
+    if (u.key === "base") { return BASES[u.index].name + " shell"; }
+    if (u.key === "visor") { return VISORS[u.index].name + " visor"; }
     var list = { colour: COLOURS, background: BACKGROUNDS, strip: STRIPS, plate: PLATES, decal: DECALS }[u.key];
     var item = list[u.index];
     return (item.name || item) + " " + SLOTS[u.slot].label.toLowerCase();
@@ -195,15 +214,20 @@
       case 8: return '<rect x="46" y="0" width="20" height="64" fill="' + c + '"/>';
       case 9: return '<path d="M0 0 H64 V19 Q36 11 0 24 Z" fill="' + c + '"/>';
       case 10: return '<circle cx="27" cy="21" r="7" fill="none" stroke="' + c + '" stroke-width="3.5"/><circle cx="27" cy="21" r="2.5" fill="' + c + '"/>';
-      default: return '<path d="M10 25 L17 17 L24 25 L31 17 L38 25 L45 17 L52 25" fill="none" stroke="' + c + '" stroke-width="3.4"/>';
+      case 11: return '<path d="M10 25 L17 17 L24 25 L31 17 L38 25 L45 17 L52 25" fill="none" stroke="' + c + '" stroke-width="3.4"/>';
+      case 12: return '<path d="M38 9L22 24H31L24 33L47 19H37L46 9Z" fill="' + c + '"/>';
+      case 13: return '<path d="M60 31C48 33 38 31 27 33C36 28 33 27 20 27C34 23 30 20 17 19C34 17 36 14 30 11C45 12 56 20 60 31Z" fill="' + c + '"/>';
+      case 14: return '<g fill="' + c + '">' + [[17,27,-70],[19,21,-50],[23,17,-30],[28,14,-12],[43,14,12],[48,17,30],[52,21,50],[54,27,70]].map(function (l) {
+        return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="2.2" ry="4.2" transform="rotate(' + l[2] + " " + l[0] + " " + l[1] + ')"/>'; }).join("") +
+        '<path d="M35.5 15L37.3 19.5L42 19.7L38.4 22.6L39.6 27L35.5 24.5L31.4 27L32.6 22.6L29 19.7L33.7 19.5Z"/></g>';
     }
   }
 
   var uid = 0;
 
   function parseAvatar(code) {
-    var m = /^p(\d{1,2})-c(\d{1,2})(?:-b(\d)-v(\d)-s(\d))?-n(\d{1,2})(?:-g(\d{1,2})-t(\d)-r(\d)-d(\d))?$/.exec(String(code || ""));
-    if (!m || (m[2].length > 1 && m[2].charAt(0) === "0") || (m[7] && m[7].length > 1 && m[7].charAt(0) === "0")) { return null; }
+    var m = /^p(\d{1,2})-c(\d{1,2})(?:-b(\d{1,2})-v(\d)-s(\d))?-n(\d{1,2})(?:-g(\d{1,2})-t(\d)-r(\d)-d(\d))?$/.exec(String(code || ""));
+    if (!m || (m[2].length > 1 && m[2].charAt(0) === "0") || (m[3] && m[3].length > 1 && m[3].charAt(0) === "0") || (m[7] && m[7].length > 1 && m[7].charAt(0) === "0")) { return null; }
     var a = {
       pattern: parseInt(m[1], 10), colour: parseInt(m[2], 10),
       base: m[3] === undefined ? 0 : parseInt(m[3], 10),
@@ -211,7 +235,7 @@
       style: m[5] === undefined ? 0 : parseInt(m[5], 10),
       number: parseInt(m[6], 10)
     };
-    if (a.pattern > 11 || a.colour > 19 || a.base > 9 || a.visor > 3 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
+    if (a.pattern > 14 || a.colour > 19 || a.base > 13 || a.visor > 4 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
     if (m[7] !== undefined) {
       a.background = parseInt(m[7], 10); a.strip = parseInt(m[8], 10); a.plate = parseInt(m[9], 10); a.decal = parseInt(m[10], 10);
       if (a.background > 10 || a.strip > 8 || a.plate > 6) { return null; }
@@ -272,6 +296,18 @@
     "M-4-4.5H-2.8V5H-4ZM-2.8-4.5H4.5V1.5H-2.8ZM-.4-4.5V-1.5H2.1V-4.5ZM2.1-1.5V1.5H4.5V-1.5Z",
     "M2-5A5 5 0 102 5A6.5 6.5 0 012-5Z"];
 
+  // special shells and the rainbow visor are gradients; the holographic one slowly shifts colour
+  function finishFill(kind, id) {
+    var stops = { chrome: ["#f7f9fb", "#8d99a6", "#e6ebf0", "#65707c", "#cfd6de"], gold: ["#fff1a8", "#d9a520", "#fbe08a", "#a9760c", "#f2c94c"],
+      holo: ["#ff5fa2", "#ffd400", "#22d3ee", "#7c4dff", "#ff5fa2"], rainbow: ["#ff3b30", "#ffd400", "#1fbf75", "#2f7cf6", "#7c4dff"] }[kind];
+    if (kind === "carbon") {
+      return '<pattern id="' + id + '" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#16181d"/>' +
+        '<path d="M0 0H2V2H0ZM2 2H4V4H2Z" fill="#3b4049"/></pattern>';
+    }
+    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' + stops.map(function (c, i) {
+      return '<stop offset="' + (i / 4) + '" stop-color="' + c + '"/>'; }).join("") + "</linearGradient>";
+  }
+
   function avatarSvg(source, size, userId) {
     var a = typeof source === "string" ? parseAvatar(source) : source;
     if (!a) { a = defaultAvatar(userId); }
@@ -279,25 +315,32 @@
     var accent = COLOURS[a.colour].hex;
     var base = BASES[a.base || 0].hex;
     var visor = VISORS[a.visor || 0];
+    var shell = BASES[a.base || 0];
+    var defs = (shell.finish ? finishFill(shell.finish, id + "s") : "") + (visor.finish ? finishFill(visor.finish, id + "v") : "");
+    var shellFill = shell.finish ? "url(#" + id + "s)" : base;
+    var visorFill = visor.finish ? "url(#" + id + "v)" : visor.hex;
+    var holo = shell.finish === "holo";
     var style = a.style || 0;
     var disc = style === 1 ? accent : (style === 2 ? "#0d0e10" : "#f3f3f0");
     var w = size || 64;
     var fs = a.number < 10 ? 13 : 11;
     return '<svg class="avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + w + '" height="' + w +
       '" role="img" aria-label="Helmet avatar, number ' + a.number + '">' +
-      '<defs><clipPath id="' + id + '"><path d="' + BODY + '"/></clipPath></defs>' +
+      '<defs><clipPath id="' + id + '"><path d="' + BODY + '"/></clipPath>' + defs + '</defs>' +
+      (holo ? '<style>@media (prefers-reduced-motion:no-preference){.av-holo{animation:av-holo 6s linear infinite}@keyframes av-holo{to{filter:hue-rotate(360deg)}}}</style>' : "") +
       '<rect width="64" height="64" fill="' + BACKGROUNDS[a.background || 0].hex + '"/>' +
       '<g transform="translate(-7.6 -6)  scale(1.2)">' +
-      '<path d="' + BODY + '" fill="' + base + '"/>' +
+      '<path d="' + BODY + '" fill="' + shellFill + '"' + (holo ? ' class="av-holo"' : "") + '/>' +
       '<g clip-path="url(#' + id + ')">' + patternShapes(a.pattern, accent) + "</g>" +
-      '<path d="' + VISOR + '" fill="' + visor.hex + '" stroke="#15181d" stroke-width="1"/>' +
+      '<path d="' + VISOR + '" fill="' + visorFill + '" stroke="#15181d" stroke-width="1"/>' +
       '<path d="M36 30 L52 31.5" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" fill="none"/>' +
       (a.strip ? '<path d="M32.6 27 L57 29 L57 32.4 L30.8 30.6 Z" fill="' + STRIPS[a.strip].hex + '"/>' : "") +
       (a.decal ? '<path transform="translate(42 46.5) scale(.95)" fill-rule="evenodd" d="' + DECAL_PATHS[a.decal] + '" fill="' + inkOn(base) + '"/>' : "") +
       (a.plate ? '<path d="' + PLATE_PATHS[a.plate] + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>' :
         '<circle cx="' + ROUNDEL.x + '" cy="' + ROUNDEL.y + '" r="' + ROUNDEL.r + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>') +
       '<text x="' + ROUNDEL.x + '" y="' + (ROUNDEL.y + fs * 0.36) + '" text-anchor="middle" font-size="' + fs +
-      '" font-weight="800" fill="' + inkOn(disc) + '" style="font-family:var(--font-display,Arial,sans-serif)">' + a.number + "</text></g></svg>";
+      '" font-weight="800" fill="' + inkOn(disc) + '" style="font-family:var(--font-display,Arial,sans-serif)">' + a.number + "</text>" +
+      (holo ? '<path d="M24 16L22 6L29 11L34 5.5L39 11L46 6L44 16Z" fill="#ffd400" stroke="#0d0e10" stroke-width="1.2"/>' : "") + "</g></svg>";
   }
 
   window.LO_PROFILE = {
@@ -307,6 +350,6 @@
     badgeSvg: badgeSvg, avatarSvg: avatarSvg, parseAvatar: parseAvatar,
     buildCode: buildCode, defaultAvatar: defaultAvatar,
     BACKGROUNDS: BACKGROUNDS, STRIPS: STRIPS, PLATES: PLATES, DECALS: DECALS,
-    UNLOCKS: UNLOCKS, unlockLevel: unlockLevel, itemName: itemName
+    UNLOCKS: UNLOCKS, RANK_REWARDS: RANK_REWARDS, rewardsBetween: rewardsBetween, unlockLevel: unlockLevel, itemName: itemName
   };
 })();

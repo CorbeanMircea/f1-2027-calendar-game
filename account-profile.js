@@ -86,7 +86,7 @@
     try { seen = parseInt(window.localStorage.getItem(key), 10); } catch (e) { seen = null; }
     if (seen && lv.level > seen) {
       var prevTier = P.tierFor(seen);
-      els.levelupText.textContent = "You reached Level " + lv.level + (rank.tier > prevTier ? " \u00b7 New rank: " + rank.name : "") + ".";
+      showLevelUp(seen, lv.level, rank, rank.tier > prevTier);
       els.levelup.hidden = false;
     }
     try { window.localStorage.setItem(key, String(lv.level)); } catch (e) { /* ignore */ }
@@ -176,7 +176,7 @@
         drawPicker();
       });
     }
-    var next = P.UNLOCKS.filter(function (u) { return u.level > (state.level || 1); })[0];
+    var next = P.rewardsBetween(state.level || 1, 50)[0];
     var html = '<p class="pk-next">' + (next ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>" : "Every collectible is unlocked.") + "</p>";
     [["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS], ["plate", "Plate shape", P.PLATES], ["decal", "Chin decal", P.DECALS]].forEach(function (g) {
       html += "<h4>" + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
@@ -191,12 +191,36 @@
     rewardBox.innerHTML = html;
   }
 
+  // an ordinary level-up lists the new collectibles; a rank promotion is bigger and shows the reward on the helmet
+  function showLevelUp(from, to, rank, promoted) {
+    var gained = P.rewardsBetween(from, to);
+    var worn = state.avatar || P.defaultAvatar(state.user.id);
+    els.levelup.classList.toggle("is-promotion", !!promoted);
+    els.levelup.querySelector("strong").textContent = promoted ? "Promoted: " + rank.name : "Level up";
+    els.levelupText.textContent = "You reached Level " + to + (gained.length ? ". New: " + gained.map(P.itemName).join(", ") + "." : ".");
+    var old = els.levelup.querySelector(".levelup-items");
+    if (old) { els.levelup.removeChild(old); }
+    var row = document.createElement("span");
+    row.className = "levelup-items";
+    // at most six previews, the newest first
+    gained.slice().reverse().slice(0, 6).forEach(function (u) {
+      var a = {};
+      Object.keys(worn).forEach(function (k) { a[k] = worn[k]; });
+      a[u.key] = u.index;
+      var one = document.createElement("span");
+      one.title = P.itemName(u);
+      one.innerHTML = P.avatarSvg(a, promoted ? 96 : 56);
+      row.appendChild(one);
+    });
+    els.levelup.insertBefore(row, els.levelupClose);
+  }
+
   function swatches(list, key, selected, label) {
     var html = "";
     list.forEach(function (c, i) {
       html += '<button type="button" data-' + key + '="' + i + '" aria-pressed="' + (i === selected) + '" aria-label="' +
-        label + ": " + c.name + (key === "colour" && lockedAt(key, i) ? ", unlocks at level " + lockedAt(key, i) : "") + '"' +
-        (key === "colour" && lockedAt(key, i) ? lockAttrs(key, i) : ' title="' + c.name + '"') + ' style="background:' + c.hex + '"></button>';
+        label + ": " + c.name + (lockedAt(key, i) ? ", unlocks at level " + lockedAt(key, i) : "") + '"' +
+        (lockedAt(key, i) ? lockAttrs(key, i) : ' title="' + c.name + '"') + ' style="background:' + c.hex + '"></button>';
     });
     return html;
   }
@@ -205,7 +229,7 @@
     var html = "";
     list.forEach(function (name, i) {
       html += '<button type="button" data-' + key + '="' + i + '" aria-pressed="' + (i === selected) + '" aria-label="' +
-        label + ": " + name + '">' + name + "</button>";
+        label + ": " + name + '"' + lockAttrs(key, i) + '>' + name + (lockedAt(key, i) ? " (L" + lockedAt(key, i) + ")" : "") + "</button>";
     });
     return html;
   }
@@ -218,7 +242,7 @@
     P.PATTERNS.forEach(function (name, i) {
       var a = { pattern: i, colour: d.colour, base: d.base, visor: d.visor, style: d.style, number: d.number };
       html += '<button type="button" data-pattern="' + i + '" aria-pressed="' + (i === d.pattern) + '" aria-label="' + name +
-        ' pattern"><span class="av-tile">' + P.avatarSvg(a, 64) + "</span></button>";
+        ' pattern"' + lockAttrs("pattern", i) + '><span class="av-tile">' + P.avatarSvg(a, 64) + "</span></button>";
     });
     els.pkPatterns.innerHTML = html;
     els.pkBases.innerHTML = swatches(P.BASES, "base", d.base, "Shell");
@@ -303,7 +327,7 @@
         var why = res.error.message || "unknown error";
         var missing = /schema cache|could not find|does not exist|PGRST202|42883/i.test(why + " " + (res.error.code || ""));
         els.pkMsg.textContent = missing
-          ? "Saving is not available yet: the database update (046_avatar_rewards.sql) has not been run in Supabase. (" + why + ")"
+          ? "Saving is not available yet: the database update (047_avatar_rank_rewards.sql) has not been run in Supabase. (" + why + ")"
           : "Could not save the avatar: " + why;
         return;
       }

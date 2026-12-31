@@ -178,3 +178,17 @@ main.profile-page .panel { max-width: 480px; }
 .pk-rewards .pk-colours, .pk-rewards .pk-opts { flex-wrap: wrap; }
 .picker button[data-need] { position: relative; opacity: 0.55; cursor: not-allowed; }
 .picker .pk-colours button[data-need]::after { content: attr(data-need); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+
+/* special shells in the swatches, and the level-up moment */
+.picker [data-base="10"] { background: repeating-conic-gradient(#16181d 0 25%, #3b4049 0 50%) 0 0 / 8px 8px !important; }
+.picker [data-base="11"] { background: linear-gradient(135deg, #f7f9fb, #65707c, #cfd6de) !important; }
+.picker [data-base="12"] { background: linear-gradient(135deg, #fff1a8, #a9760c, #f2c94c) !important; }
+.picker [data-base="13"] { background: linear-gradient(135deg, #ff5fa2, #ffd400, #22d3ee, #7c4dff) !important; }
+.picker .pk-patterns button[data-need]::after { content: attr(data-need); position: absolute; right: 2px; bottom: 2px; font-size: 0.68rem; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000; }
+.levelup-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.levelup-items svg { display: block; }
+.levelup.is-promotion { flex-direction: column; text-align: center; padding: 20px 14px; border: 2px solid var(--yellow); background: linear-gradient(#3a300a, #15181d); }
+.levelup.is-promotion strong { font-family: var(--font-display); font-size: 1.8rem; text-transform: uppercase; color: var(--yellow); }
+.levelup:not(.is-promotion) { flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) { .levelup.is-promotion .levelup-items { animation: promo 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; } }
+@keyframes promo { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
