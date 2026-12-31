@@ -54,6 +54,7 @@
 
   function drawLevel(xp, sessions, best, sessionXp) {
     var lv = P.levelFor(xp);
+    state.level = lv.level;
     var rank = P.rankFor(lv.level);
 
     els.badge.innerHTML = P.badgeSvg(rank.tier, 44);
@@ -150,11 +151,52 @@
 
   // ---------- Avatar picker ----------
 
+  // locked until the level is reached; whatever is already worn stays usable
+  function lockedAt(key, i) {
+    var need = P.unlockLevel(key, i);
+    var worn = state.avatar && (state.avatar[key] || 0) === i;
+    return need > (state.level || 1) && !worn ? need : 0;
+  }
+  function lockAttrs(key, i) {
+    var need = lockedAt(key, i);
+    return need ? ' disabled data-need="L' + need + '" title="Unlocks at level ' + need + '"' : "";
+  }
+
+  // the reward groups are added under the visor buttons
+  var rewardBox = null;
+  function drawRewards(d) {
+    if (!rewardBox) {
+      rewardBox = document.createElement("div");
+      rewardBox.className = "pk-rewards";
+      els.pkVisors.parentNode.insertBefore(rewardBox, els.pkVisors.nextSibling);
+      rewardBox.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-slot]");
+        if (!b || b.disabled) { return; }
+        state.draft[b.getAttribute("data-slot")] = parseInt(b.getAttribute("data-i"), 10);
+        drawPicker();
+      });
+    }
+    var next = P.UNLOCKS.filter(function (u) { return u.level > (state.level || 1); })[0];
+    var html = '<p class="pk-next">' + (next ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>" : "Every collectible is unlocked.") + "</p>";
+    [["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS], ["plate", "Plate shape", P.PLATES], ["decal", "Chin decal", P.DECALS]].forEach(function (g) {
+      html += "<h4>" + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
+      g[2].forEach(function (item, i) {
+        var name = item.name || item, need = lockedAt(g[0], i);
+        html += '<button type="button" data-slot="' + g[0] + '" data-i="' + i + '" aria-pressed="' + ((d[g[0]] || 0) === i) + '"' + lockAttrs(g[0], i) +
+          ' aria-label="' + g[1] + ": " + name + (need ? ", unlocks at level " + need : "") + '"' +
+          (item.hex ? ' style="background:' + item.hex + '">' : ">" + (item.hex === "" ? name : name + (need ? " (L" + need + ")" : ""))) + "</button>";
+      });
+      html += "</div>";
+    });
+    rewardBox.innerHTML = html;
+  }
+
   function swatches(list, key, selected, label) {
     var html = "";
     list.forEach(function (c, i) {
       html += '<button type="button" data-' + key + '="' + i + '" aria-pressed="' + (i === selected) + '" aria-label="' +
-        label + ": " + c.name + '" title="' + c.name + '" style="background:' + c.hex + '"></button>';
+        label + ": " + c.name + (key === "colour" && lockedAt(key, i) ? ", unlocks at level " + lockedAt(key, i) : "") + '"' +
+        (key === "colour" && lockedAt(key, i) ? lockAttrs(key, i) : ' title="' + c.name + '"') + ' style="background:' + c.hex + '"></button>';
     });
     return html;
   }
@@ -184,11 +226,13 @@
     els.pkVisors.innerHTML = options(P.VISORS.map(function (v) { return v.name; }), "visor", d.visor, "Visor");
     els.pkStyles.innerHTML = options(P.STYLES, "style", d.style, "Number plate");
     els.pkNumber.value = String(d.number);
+    drawRewards(d);
   }
 
   function openPicker() {
     var a = state.avatar || P.defaultAvatar(state.user.id);
-    state.draft = { pattern: a.pattern, colour: a.colour, base: a.base || 0, visor: a.visor || 0, style: a.style || 0, number: a.number };
+    state.draft = { pattern: a.pattern, colour: a.colour, base: a.base || 0, visor: a.visor || 0, style: a.style || 0, number: a.number,
+      background: a.background || 0, strip: a.strip || 0, plate: a.plate || 0, decal: a.decal || 0 };
     els.pkMsg.textContent = "";
     drawPicker();
     els.picker.hidden = false;
@@ -259,7 +303,7 @@
         var why = res.error.message || "unknown error";
         var missing = /schema cache|could not find|does not exist|PGRST202|42883/i.test(why + " " + (res.error.code || ""));
         els.pkMsg.textContent = missing
-          ? "Saving is not available yet: the database update (019_avatars_xp.sql) has not been run in Supabase. (" + why + ")"
+          ? "Saving is not available yet: the database update (046_avatar_rewards.sql) has not been run in Supabase. (" + why + ")"
           : "Could not save the avatar: " + why;
         return;
       }

@@ -12,7 +12,7 @@ const profile = loadProfile();
 
 // The avatar patterns used by the database (migration 019: the constraint and set_avatar).
 function databasePatterns() {
-  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "019_avatars_xp.sql"), "utf8");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "046_avatar_rewards.sql"), "utf8");
   const found = [];
   const re = /~ '(\^p[^']*)'/g;
   let m;
@@ -147,7 +147,7 @@ test.describe("rank badges", function () {
 test.describe("avatar codes", function () {
   test("the palettes have exactly as many entries as the database accepts", function () {
     expect([profile.PATTERNS.length, profile.COLOURS.length, profile.BASES.length, profile.VISORS.length,
-      profile.STYLES.length]).toEqual([12, 10, 10, 4, 3]);
+      profile.STYLES.length]).toEqual([12, 20, 10, 4, 3]);
   });
 
   test("a short code uses the defaults and a long code sets everything", function () {
@@ -166,7 +166,7 @@ test.describe("avatar codes", function () {
   });
 
   test("codes that are malformed or out of range are rejected", function () {
-    ["", "hello", "P3-c5-n27", "p12-c0-n1", "p0-c10-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1",
+    ["", "hello", "P3-c5-n27", "p12-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1",
       "p0-c0-b0-v4-s0-n1", "p0-c0-b0-v0-s3-n1", "p0-c0-b0-v0-n1", " p0-c0-n1", "p0-c0-n1 ", "p-1-c0-n1"].forEach(function (code) {
       expect([code, profile.parseAvatar(code)]).toEqual([code, null]);
     });
@@ -180,7 +180,7 @@ test.describe("avatar codes", function () {
     expect(found[0]).toBe(found[1]);
     const db = new RegExp(found[0]);
     ["p0-c0-n1", "p11-c9-n99", "p3-c5-n27", "p3-c5-b0-v1-s0-n27", "p11-c9-b9-v3-s2-n99",
-      "p12-c0-n1", "p0-c10-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1", "p0-c0-b0-v4-s0-n1",
+      "p12-c0-n1", "p0-c20-n1", "p0-c0-n0", "p0-c0-n100", "p0-c0-b10-v0-s0-n1", "p0-c0-b0-v4-s0-n1",
       "p0-c0-b0-v0-s3-n1", "p0-c0-b0-v0-n1", "P3-c5-n27", " p0-c0-n1", "p0-c0-n1 ", "p-1-c0-n1", "hello"].forEach(function (code) {
       expect([code, profile.parseAvatar(code) !== null]).toEqual([code, db.test(code)]);
     });
@@ -190,7 +190,7 @@ test.describe("avatar codes", function () {
     const db = new RegExp(databasePatterns()[0]);
     const problems = [];
     for (let pattern = 0; pattern <= 11; pattern++) {
-      for (let colour = 0; colour <= 9; colour++) {
+      for (let colour = 0; colour <= 19; colour++) {
         for (let base = 0; base <= 9; base++) {
           for (let visor = 0; visor <= 3; visor++) {
             for (let style = 0; style <= 2; style++) {
@@ -209,8 +209,8 @@ test.describe("avatar codes", function () {
     }
     expect(problems).toEqual([]);
 
-    const top = { pattern: 11, colour: 9, base: 9, visor: 3, style: 2, number: 99 };
-    [["pattern", 12], ["colour", 10], ["base", 10], ["visor", 4], ["style", 3], ["number", 0], ["number", 100]].forEach(function (past) {
+    const top = { pattern: 11, colour: 19, base: 9, visor: 3, style: 2, number: 99 };
+    [["pattern", 12], ["colour", 20], ["base", 10], ["visor", 4], ["style", 3], ["number", 0], ["number", 100]].forEach(function (past) {
       const a = Object.assign({}, top);
       a[past[0]] = past[1];
       const code = profile.buildCode(a);
@@ -268,4 +268,25 @@ test.describe("avatar pictures", function () {
     const second = /clipPath id="(av\d+)"/.exec(profile.avatarSvg("p0-c0-n1"));
     expect(first[1]).not.toBe(second[1]);
   });
+});
+
+test("every ordinary level unlocks one collectible, and the database holds the same list", function () {
+  const levels = profile.UNLOCKS.map((u) => u.level);
+  const expected = [];
+  for (let l = 2; l <= 50; l++) { if (![4, 8, 12, 18, 25, 35].includes(l)) { expected.push(l); } }
+  expect(levels).toEqual(expected);
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "046_avatar_rewards.sql"), "utf8");
+  const rows = [...sql.matchAll(/\('([cgtrd])',(\d+),(\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
+  expect(rows).toEqual(profile.UNLOCKS.map((u) => [u.slot, u.index, u.level]));
+});
+
+test("reward items round-trip through the avatar code, and the database accepts them", function () {
+  const db = new RegExp(databasePatterns()[0]);
+  const a = { pattern: 2, colour: 19, base: 1, visor: 0, style: 0, number: 7, background: 10, strip: 8, plate: 6, decal: 9 };
+  const code = profile.buildCode(a);
+  expect(db.test(code)).toBe(true);
+  expect(profile.parseAvatar(code)).toEqual(a);
+  for (const bad of ["p0-c0-n1-g11-t0-r0-d0", "p0-c0-n1-g0-t9-r0-d0", "p0-c0-n1-g0-t0-r7-d0", "p0-c05-n1"]) {
+    expect([bad, profile.parseAvatar(bad), db.test(bad)]).toEqual([bad, null, false]);
+  }
 });

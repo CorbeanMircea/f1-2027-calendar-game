@@ -123,7 +123,9 @@
     { name: "Steel", hex: "#8f98a3" }, { name: "Sand", hex: "#c9a26b" },
     { name: "Sage", hex: "#7fa383" }, { name: "Sky", hex: "#7e95b5" },
     { name: "Plum", hex: "#a07fb0" }, { name: "Rose", hex: "#c28d8d" },
-    { name: "Ink", hex: "#0d0e10" }, { name: "Teal", hex: "#5fa8a0" }
+    { name: "Ink", hex: "#0d0e10" }, { name: "Teal", hex: "#5fa8a0" },
+    // 10 and up are level rewards
+    { name: "Red", hex: "#e0262c" }, { name: "Orange", hex: "#ff7a1a" }, { name: "Lime", hex: "#a6e22e" }, { name: "Emerald", hex: "#1fbf75" }, { name: "Cyan", hex: "#22d3ee" }, { name: "Azure", hex: "#2f7cf6" }, { name: "Violet", hex: "#7c4dff" }, { name: "Magenta", hex: "#e83e8c" }, { name: "Coral", hex: "#ff6f61" }, { name: "Ice", hex: "#bfe9ff" }
   ];
   var BASES = [
     { name: "Charcoal", hex: "#262a31" }, { name: "White", hex: "#e9e9e4" },
@@ -137,6 +139,40 @@
     { name: "Mirror", hex: "#aeb8c2" }, { name: "Blue", hex: "#3f6a94" }
   ];
   var STYLES = ["White", "Accent", "Dark"];
+
+  // ---------- Level rewards (migration 046 holds the same list and enforces it) ----------
+  // index 0 of each list is free; item i is unlocked at its level
+  var BACKGROUNDS = [{ name: "Default", hex: "#15181d" }, { name: "Navy", hex: "#14213d" }, { name: "Racing green", hex: "#0f3d2e" }, { name: "Burgundy", hex: "#4a1220" }, { name: "Purple", hex: "#2a1a47" }, { name: "Deep teal", hex: "#0e3a40" }, { name: "Brown", hex: "#3a291b" }, { name: "Slate", hex: "#3a4250" }, { name: "Crimson", hex: "#6a121b" }, { name: "Olive", hex: "#384014" }, { name: "Royal blue", hex: "#102080" }];
+  var STRIPS = [{ name: "None", hex: "" }, { name: "Red", hex: "#e0262c" }, { name: "Yellow", hex: "#ffd400" }, { name: "White", hex: "#f3f3f0" }, { name: "Blue", hex: "#2f7cf6" }, { name: "Green", hex: "#1fbf75" }, { name: "Orange", hex: "#ff7a1a" }, { name: "Pink", hex: "#e83e8c" }, { name: "Cyan", hex: "#22d3ee" }];
+  var PLATES = ["Circle", "Square", "Diamond", "Hexagon", "Shield", "Pill", "Octagon"];
+  var DECALS = ["None", "Star", "Bolt", "Heart", "Clover", "Flame", "Dice", "Crown", "Flag", "Moon"];
+  // slot: c accent colour, g background, t visor strip, r number plate, d chin decal
+  var SLOTS = { c: { key: "colour", first: 10, count: 10, label: "Accent colour" }, g: { key: "background", first: 1, count: 10, label: "Background" },
+    t: { key: "strip", first: 1, count: 8, label: "Visor strip" }, r: { key: "plate", first: 1, count: 6, label: "Number plate" },
+    d: { key: "decal", first: 1, count: 9, label: "Decal" } };
+  var RANK_LEVELS = [4, 8, 12, 18, 25, 35];      // kept for the rank rewards
+  var ORDER = "cgdtrcgdtrcgdtcgdrtcgdcgtrdcgtdrcgtdcgrtdcg";
+
+  var UNLOCKS = (function () {
+    var out = [], used = {}, level = 2;
+    ORDER.split("").forEach(function (slot) {
+      while (RANK_LEVELS.indexOf(level) !== -1) { level++; }
+      used[slot] = used[slot] || 0;
+      var index = SLOTS[slot].first + used[slot]++;
+      out.push({ level: level++, slot: slot, key: SLOTS[slot].key, index: index });
+    });
+    return out;
+  })();
+
+  function unlockLevel(key, index) {
+    var found = UNLOCKS.filter(function (u) { return u.key === key && u.index === index; })[0];
+    return found ? found.level : 1;
+  }
+  function itemName(u) {
+    var list = { colour: COLOURS, background: BACKGROUNDS, strip: STRIPS, plate: PLATES, decal: DECALS }[u.key];
+    var item = list[u.index];
+    return (item.name || item) + " " + SLOTS[u.slot].label.toLowerCase();
+  }
 
   var BODY = "M9 40 C9 22 21 11 35 11 C49 11 57 22 57 35 L57 45 C57 49 54 52 50 52 L18 52 C12 52 9 47 9 40 Z";
   var VISOR = "M33 27 L57 29 L57 41 L29 41 C27 35 29 30 33 27 Z";
@@ -166,8 +202,8 @@
   var uid = 0;
 
   function parseAvatar(code) {
-    var m = /^p(\d{1,2})-c(\d)(?:-b(\d)-v(\d)-s(\d))?-n(\d{1,2})$/.exec(String(code || ""));
-    if (!m) { return null; }
+    var m = /^p(\d{1,2})-c(\d{1,2})(?:-b(\d)-v(\d)-s(\d))?-n(\d{1,2})(?:-g(\d{1,2})-t(\d)-r(\d)-d(\d))?$/.exec(String(code || ""));
+    if (!m || (m[2].length > 1 && m[2].charAt(0) === "0") || (m[7] && m[7].length > 1 && m[7].charAt(0) === "0")) { return null; }
     var a = {
       pattern: parseInt(m[1], 10), colour: parseInt(m[2], 10),
       base: m[3] === undefined ? 0 : parseInt(m[3], 10),
@@ -175,14 +211,22 @@
       style: m[5] === undefined ? 0 : parseInt(m[5], 10),
       number: parseInt(m[6], 10)
     };
-    if (a.pattern > 11 || a.colour > 9 || a.base > 9 || a.visor > 3 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
+    if (a.pattern > 11 || a.colour > 19 || a.base > 9 || a.visor > 3 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
+    if (m[7] !== undefined) {
+      a.background = parseInt(m[7], 10); a.strip = parseInt(m[8], 10); a.plate = parseInt(m[9], 10); a.decal = parseInt(m[10], 10);
+      if (a.background > 10 || a.strip > 8 || a.plate > 6) { return null; }
+    }
     return a;
   }
 
+  // the reward part is written only when something in it is used, so older codes stay as they were
   function buildCode(a) {
+    var extra = a.background || a.strip || a.plate || a.decal;
     return "p" + a.pattern + "-c" + a.colour + "-b" + (a.base || 0) + "-v" + (a.visor || 0) +
-      "-s" + (a.style || 0) + "-n" + a.number;
+      "-s" + (a.style || 0) + "-n" + a.number +
+      (extra ? "-g" + (a.background || 0) + "-t" + (a.strip || 0) + "-r" + (a.plate || 0) + "-d" + (a.decal || 0) : "");
   }
+
 
   function hash(str) {
     var h = 2166136261;
@@ -210,6 +254,24 @@
     return lum > 0.55 ? "#0d0e10" : "#f3f3f0";
   }
 
+  var PLATE_PATHS = ["",
+    "M13 34.5H27Q28 34.5 28 36V47Q28 48.5 27 48.5H13Q12 48.5 12 47V36Q12 34.5 13 34.5Z",
+    "M20 31.5L30 41.5L20 51.5L10 41.5Z",
+    "M15.5 33.5H24.5L29.5 41.5L24.5 49.5H15.5L10.5 41.5Z",
+    "M12 33.5H28V42Q28 48 20 51Q12 48 12 42Z",
+    "M16 34.5H24C33 34.5 33 48.5 24 48.5H16C7 48.5 7 34.5 16 34.5Z",
+    "M16.5 33.5H23.5L28 38V45L23.5 49.5H16.5L12 45V38Z"];
+  var DECAL_PATHS = ["",
+    "M0-5L1.4-1.6 5-1.5 2.2 1 3.1 4.6 0 2.6-3.1 4.6-2.2 1-5-1.5-1.4-1.6Z",
+    "M1-5L-3 1H0L-1 5 3-1H0Z",
+    "M0 4.5C-7 0-4-6 0-2C4-6 7 0 0 4.5Z",
+    "M0 0C-6-1-3-7 0-3C3-7 6-1 0 0C6 1 3 7 0 3C-3 7-6 1 0 0Z",
+    "M0-5C1-2 4-1 4 2A4 3.5 0 01-4 2C-4 0-3-1-2-2C-2 0-1 0 0-5Z",
+    "M-4-4H4V4H-4ZM-2.5-2.5V-.8H-.8V-2.5ZM.8.8V2.5H2.5V.8Z",
+    "M-5 3.5V-3.5L-2.2-.5 0-4.5 2.2-.5 5-3.5V3.5Z",
+    "M-4-4.5H-2.8V5H-4ZM-2.8-4.5H4.5V1.5H-2.8ZM-.4-4.5V-1.5H2.1V-4.5ZM2.1-1.5V1.5H4.5V-1.5Z",
+    "M2-5A5 5 0 102 5A6.5 6.5 0 012-5Z"];
+
   function avatarSvg(source, size, userId) {
     var a = typeof source === "string" ? parseAvatar(source) : source;
     if (!a) { a = defaultAvatar(userId); }
@@ -224,13 +286,16 @@
     return '<svg class="avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="' + w + '" height="' + w +
       '" role="img" aria-label="Helmet avatar, number ' + a.number + '">' +
       '<defs><clipPath id="' + id + '"><path d="' + BODY + '"/></clipPath></defs>' +
-      '<rect width="64" height="64" fill="#15181d"/>' +
+      '<rect width="64" height="64" fill="' + BACKGROUNDS[a.background || 0].hex + '"/>' +
       '<g transform="translate(-7.6 -6)  scale(1.2)">' +
       '<path d="' + BODY + '" fill="' + base + '"/>' +
       '<g clip-path="url(#' + id + ')">' + patternShapes(a.pattern, accent) + "</g>" +
       '<path d="' + VISOR + '" fill="' + visor.hex + '" stroke="#15181d" stroke-width="1"/>' +
       '<path d="M36 30 L52 31.5" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" fill="none"/>' +
-      '<circle cx="' + ROUNDEL.x + '" cy="' + ROUNDEL.y + '" r="' + ROUNDEL.r + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>' +
+      (a.strip ? '<path d="M32.6 27 L57 29 L57 32.4 L30.8 30.6 Z" fill="' + STRIPS[a.strip].hex + '"/>' : "") +
+      (a.decal ? '<path transform="translate(42 46.5) scale(.95)" fill-rule="evenodd" d="' + DECAL_PATHS[a.decal] + '" fill="' + inkOn(base) + '"/>' : "") +
+      (a.plate ? '<path d="' + PLATE_PATHS[a.plate] + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>' :
+        '<circle cx="' + ROUNDEL.x + '" cy="' + ROUNDEL.y + '" r="' + ROUNDEL.r + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>') +
       '<text x="' + ROUNDEL.x + '" y="' + (ROUNDEL.y + fs * 0.36) + '" text-anchor="middle" font-size="' + fs +
       '" font-weight="800" fill="' + inkOn(disc) + '" style="font-family:var(--font-display,Arial,sans-serif)">' + a.number + "</text></g></svg>";
   }
@@ -240,6 +305,8 @@
     BASES: BASES, VISORS: VISORS, STYLES: STYLES, randomAvatar: randomAvatar,
     xpForLevel: xpForLevel, levelFor: levelFor, tierFor: tierFor, rankFor: rankFor,
     badgeSvg: badgeSvg, avatarSvg: avatarSvg, parseAvatar: parseAvatar,
-    buildCode: buildCode, defaultAvatar: defaultAvatar
+    buildCode: buildCode, defaultAvatar: defaultAvatar,
+    BACKGROUNDS: BACKGROUNDS, STRIPS: STRIPS, PLATES: PLATES, DECALS: DECALS,
+    UNLOCKS: UNLOCKS, unlockLevel: unlockLevel, itemName: itemName
   };
 })();
