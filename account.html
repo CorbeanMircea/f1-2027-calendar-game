@@ -100,23 +100,43 @@
                   <h3>Pattern colour</h3>
                   <div class="pk-colours" id="pk-colours"></div>
                 </div>
-                <div class="pk-field">
-                  <h3>Visor</h3>
-                  <div class="pk-opts" id="pk-visors"></div>
-                </div>
-                <div class="pk-field">
-                  <h3>Number colour</h3>
-                  <div class="pk-opts" id="pk-styles"></div>
-                </div>
-                <div class="pk-field pk-number-field">
-                  <h3>Racing number</h3>
-                  <div class="pk-number">
-                    <label for="pk-number">Number (1 to 99)</label>
-                    <input id="pk-number" type="number" min="1" max="99" inputmode="numeric">
-                  </div>
-                </div>
               </div>
-              <div class="pk-rewards" id="pk-rewards"></div>
+              <div class="pk-rewards" id="pk-rewards">
+                <p class="pk-next" id="pk-next"></p>
+                <details class="pk-reward-group" name="avatar-reward-group" data-group="visor">
+                  <summary>Visor</summary>
+                  <div class="pk-reward-options pk-visor-panel">
+                    <div class="pk-reward-set">
+                      <h4>Visor finish</h4>
+                      <div class="pk-opts" id="pk-visors"></div>
+                    </div>
+                    <div class="pk-reward-set">
+                      <h4>Visor strip</h4>
+                      <div class="pk-colours" id="pk-strips"></div>
+                    </div>
+                  </div>
+                </details>
+                <details class="pk-reward-group" name="avatar-reward-group" data-group="number-plate">
+                  <summary>Number plate</summary>
+                  <div class="pk-reward-options pk-number-panel">
+                    <div class="pk-number-settings">
+                      <div class="pk-reward-set">
+                        <h4>Number colour</h4>
+                        <div class="pk-opts" id="pk-styles"></div>
+                      </div>
+                      <div class="pk-reward-set">
+                        <h4>Racing number</h4>
+                        <div class="pk-number">
+                          <label for="pk-number">Number (1 to 99)</label>
+                          <input id="pk-number" type="number" min="1" max="99" inputmode="numeric">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="pk-number-rewards" id="pk-number-rewards"></div>
+                  </div>
+                </details>
+                <div id="pk-extra-rewards"></div>
+              </div>
               <div class="actions">
                 <button type="button" class="btn btn-primary" id="picker-save">Save avatar</button>
                 <button type="button" class="btn" id="picker-random">Randomise</button>

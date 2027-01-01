@@ -22,6 +22,7 @@
     picker: $("avatar-picker"), pkPreview: $("picker-preview"), pkPatterns: $("pk-patterns"),
     pkColours: $("pk-colours"), pkBases: $("pk-bases"), pkVisors: $("pk-visors"), pkStyles: $("pk-styles"),
     pkRandom: $("picker-random"), pkNumber: $("pk-number"), pkSave: $("picker-save"), pkRewards: $("pk-rewards"),
+    pkNext: $("pk-next"), pkStrips: $("pk-strips"), pkNumberRewards: $("pk-number-rewards"), pkExtraRewards: $("pk-extra-rewards"),
     pkCancel: $("picker-cancel"), pkMsg: $("picker-msg")
   };
 
@@ -164,12 +165,22 @@
 
   var rewardBox = els.pkRewards;
   rewardBox.addEventListener("click", function (e) {
-    var summary = e.target.closest("summary[data-group]");
-    if (summary) {
-      window.setTimeout(function () {
-        var open = rewardBox.querySelector("details[open]");
-        state.openRewardGroup = open ? open.getAttribute("data-group") : null;
-      }, 0);
+    var summary = e.target.closest("summary");
+    if (summary && summary.parentNode.matches("details[data-group]")) {
+      var details = summary.parentNode;
+      var top = summary.getBoundingClientRect().top;
+      var handleToggle = function () {
+        details.removeEventListener("toggle", handleToggle);
+        window.requestAnimationFrame(function () {
+          var open = rewardBox.querySelector("details[open]");
+          state.openRewardGroup = open ? open.getAttribute("data-group") : null;
+          var shift = summary.getBoundingClientRect().top - top;
+          if (Math.abs(shift) > 1) {
+            window.scrollTo({ top: window.scrollY + shift, behavior: "instant" });
+          }
+        });
+      };
+      details.addEventListener("toggle", handleToggle);
     }
     var b = e.target.closest("button[data-slot]");
     if (!b || b.disabled) { return; }
@@ -179,33 +190,49 @@
     drawPicker();
   });
 
+  function rewardButtons(g, d) {
+    var html = "";
+    g[2].forEach(function (item, i) {
+      var name = item.name || item, need = lockedAt(g[0], i), emptyStrip = g[0] === "strip" && i === 0;
+      html += '<button type="button" data-slot="' + g[0] + '" data-i="' + i + '" aria-pressed="' + ((d[g[0]] || 0) === i) + '"' + lockAttrs(g[0], i) +
+        ' aria-label="' + g[1] + ": " + name + (need ? ", unlocks at level " + need : "") + '"' +
+        (item.hex ? ' style="background:' + item.hex + '">' : ">" +
+          (emptyStrip ? "" : (item.hex === "" ? name : name + (need ? " (L" + need + ")" : "")))) + "</button>";
+    });
+    return html;
+  }
+
+  function rewardSet(g, d) {
+    var setClass = g[0] === "design" ? " pk-design-set" : "";
+    return '<div class="pk-reward-set' + setClass + '"><h4>' + g[1] + '</h4><div class="' +
+      (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">' + rewardButtons(g, d) + "</div></div>";
+  }
+
   function drawRewards(d) {
     var next = P.rewardsBetween(state.level || 1, 50)[0];
+    els.pkNext.innerHTML = next
+      ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>"
+      : "Every collectible is unlocked.";
+    els.pkStrips.innerHTML = rewardButtons(["strip", "Visor strip", P.STRIPS], d);
+    els.pkNumberRewards.innerHTML = [
+      ["design", "Number design", P.NUMBER_SETS],
+      ["place", "Number position", P.PLACES],
+      ["plate", "Plate shape (Classic numbers)", P.PLATES]
+    ].map(function (g) { return rewardSet(g, d); }).join("");
     var groups = [
-      { key: "numbers", name: "Number styles", items: [["design", "Number design", P.NUMBER_SETS], ["place", "Number position", P.PLACES]] },
-      { key: "helmet", name: "Helmet finish", items: [["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS]] },
-      { key: "details", name: "Plate & decals", items: [["plate", "Plate shape (Classic numbers)", P.PLATES], ["decal", "Chin decal", P.DECALS], ["tint", "Decal colour", P.TINTS]] }
+      { key: "background", name: "Avatar background", items: [["background", "Background", P.BACKGROUNDS]] },
+      { key: "chin-decal", name: "Chin decal", items: [["decal", "Chin decal", P.DECALS], ["tint", "Decal colour", P.TINTS]] }
     ];
-    var html = '<p class="pk-next">' + (next ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>" : "Every collectible is unlocked.") + "</p>";
+    var html = "";
     groups.forEach(function (group) {
       html += '<details class="pk-reward-group" name="avatar-reward-group" data-group="' + group.key + '"' +
         (state.openRewardGroup === group.key ? " open" : "") + '><summary>' + group.name + "</summary><div class=\"pk-reward-options\">";
-      group.items.forEach(function (g) {
-        html += '<div class="pk-reward-set"><h4>' + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
-        g[2].forEach(function (item, i) {
-          var name = item.name || item, need = lockedAt(g[0], i), emptyStrip = g[0] === "strip" && i === 0;
-          html += '<button type="button" data-slot="' + g[0] + '" data-i="' + i + '" aria-pressed="' + ((d[g[0]] || 0) === i) + '"' + lockAttrs(g[0], i) +
-            ' aria-label="' + g[1] + ": " + name + (need ? ", unlocks at level " + need : "") + '"' +
-            (item.hex ? ' style="background:' + item.hex + '">' : ">" +
-              (emptyStrip ? "" : (item.hex === "" ? name : name + (need ? " (L" + need + ")" : "")))) + "</button>";
-        });
-        html += "</div></div>";
-      });
+      group.items.forEach(function (g) { html += rewardSet(g, d); });
       html += "</div></details>";
     });
-    rewardBox.innerHTML = html;
+    els.pkExtraRewards.innerHTML = html;
     // each number design is shown with the player's own number
-    rewardBox.querySelectorAll('button[data-slot="design"]').forEach(function (b) {
+    els.pkNumberRewards.querySelectorAll('button[data-slot="design"]').forEach(function (b) {
       var i = +b.getAttribute("data-i");
       if (!i || !window.LO_NUMBERS) { return; }
       var art = window.LO_NUMBERS.art(i, d.number, P.numberColours(d));
@@ -415,6 +442,7 @@
       state.user = user;
       state.avatar = null;
       state.openRewardGroup = null;
+      rewardBox.querySelectorAll("details[open]").forEach(function (group) { group.open = false; });
       els.name.textContent = displayName || "Driver";
       els.levelup.hidden = true;
       closePicker();
@@ -424,6 +452,7 @@
     clear: function () {
       state.user = null;
       state.openRewardGroup = null;
+      rewardBox.querySelectorAll("details[open]").forEach(function (group) { group.open = false; });
       card.hidden = true;
       els.fill.style.width = "0";
     }

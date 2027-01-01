@@ -7,6 +7,8 @@ test("avatar picker stays within narrow and desktop viewports", async ({ page })
   await page.locator("#driver-card").evaluate(function (el) {
     document.body.replaceChildren(el);
     el.hidden = false;
+    el.style.maxWidth = "760px";
+    el.style.margin = "0 auto";
   });
   await page.locator("#avatar-picker").evaluate(function (el) {
     el.hidden = false;
@@ -23,13 +25,19 @@ test("avatar picker stays within narrow and desktop viewports", async ({ page })
     document.getElementById("pk-colours").innerHTML = Array.from({ length: 20 }, function () { return "<button></button>"; }).join("");
     document.getElementById("pk-visors").innerHTML = ["Smoke", "Gold", "Mirror", "Blue"].map(function (name) { return "<button>" + name + "</button>"; }).join("");
     document.getElementById("pk-styles").innerHTML = ["White", "Accent", "Dark"].map(function (name) { return "<button>" + name + "</button>"; }).join("");
-    var rewards = document.getElementById("pk-rewards");
-    rewards.innerHTML = '<p class="pk-next">Next unlock</p>' +
-      '<details class="pk-reward-group" name="avatar-reward-group" data-group="numbers"><summary>Number styles</summary><div class="pk-reward-options"><div class="pk-reward-set"><h4>Number design</h4><div class="pk-opts">' +
+    document.getElementById("pk-next").textContent = "Next unlock";
+    document.getElementById("pk-strips").innerHTML = Array.from({ length: 9 }, function () { return "<button></button>"; }).join("");
+    document.getElementById("pk-number-rewards").innerHTML =
+      '<div class="pk-reward-set pk-design-set"><h4>Number design</h4><div class="pk-opts">' +
       Array.from({ length: 7 }, function (_, i) { return '<button data-slot="design">' + (i + 1) + '</button>'; }).join("") +
-      '</div></div></div></details><details class="pk-reward-group" name="avatar-reward-group" data-group="helmet"><summary>Helmet finish</summary><div class="pk-reward-options"><div class="pk-reward-set"><h4>Background</h4><div class="pk-colours">' +
+      '</div></div><div class="pk-reward-set"><h4>Number position</h4><div class="pk-opts"><button>Sides</button><button>Rear</button></div></div>' +
+      '<div class="pk-reward-set"><h4>Plate shape</h4><div class="pk-opts">' +
+      Array.from({ length: 7 }, function (_, i) { return "<button>Shape " + i + "</button>"; }).join("") +
+      "</div></div>";
+    document.getElementById("pk-extra-rewards").innerHTML =
+      '<details class="pk-reward-group" name="avatar-reward-group" data-group="background"><summary>Avatar background</summary><div class="pk-reward-options"><div class="pk-reward-set"><h4>Background</h4><div class="pk-colours">' +
       Array.from({ length: 11 }, function () { return "<button></button>"; }).join("") +
-      '</div></div></div></details><details class="pk-reward-group" name="avatar-reward-group" data-group="details"><summary>Plate &amp; decals</summary><div class="pk-reward-options"><div class="pk-reward-set"><h4>Chin decal</h4><div class="pk-opts">' +
+      '</div></div></div></details><details class="pk-reward-group" name="avatar-reward-group" data-group="chin-decal"><summary>Chin decal</summary><div class="pk-reward-options"><div class="pk-reward-set"><h4>Chin decal</h4><div class="pk-opts">' +
       Array.from({ length: 10 }, function (_, i) { return "<button>Decal " + i + "</button>"; }).join("") +
       "</div></div></div></details>";
   });
@@ -56,18 +64,25 @@ test("avatar picker stays within narrow and desktop viewports", async ({ page })
     expect(layout.view3dWidth, "3D preview remains large at " + width + "px").toBeGreaterThan(200);
   }
 
-  await page.locator('.pk-reward-group[data-group="numbers"] summary').click();
-  await page.locator('.pk-reward-group[data-group="helmet"] summary').click();
-  await expect(page.locator('.pk-reward-group[data-group="numbers"]')).not.toHaveAttribute("open", "");
-  await expect(page.locator('.pk-reward-group[data-group="helmet"]')).toHaveAttribute("open", "");
+  await page.locator('.pk-reward-group[data-group="number-plate"] summary').click();
+  await page.locator('.pk-reward-group[data-group="visor"] summary').click();
+  await expect(page.locator('.pk-reward-group[data-group="number-plate"]')).not.toHaveAttribute("open", "");
+  await expect(page.locator('.pk-reward-group[data-group="visor"]')).toHaveAttribute("open", "");
 });
 
 test("reward categories stay open while a choice is applied", async ({ page }) => {
   await page.route(/\.js(?:\?|$)/, function (route) { return route.abort(); });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/account.html");
   await page.locator("#driver-card").evaluate(function (el) {
     document.body.replaceChildren(el);
     el.hidden = false;
+    el.style.maxWidth = "760px";
+    el.style.margin = "0 auto";
+    document.documentElement.style.scrollBehavior = "auto";
+    var spacer = document.createElement("div");
+    spacer.style.height = "5000px";
+    document.body.appendChild(spacer);
   });
   await page.addScriptTag({ path: path.join(__dirname, "..", "..", "lo-profile.js") });
   await page.addScriptTag({ path: path.join(__dirname, "..", "..", "account-profile.js") });
@@ -91,13 +106,18 @@ test("reward categories stay open while a choice is applied", async ({ page }) =
   });
   await page.locator("#edit-avatar").click();
 
-  const numberGroup = page.locator('.pk-reward-group[data-group="numbers"]');
+  expect(await page.locator("#pk-visors").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("visor");
+  expect(await page.locator("#pk-strips").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("visor");
+  expect(await page.locator("#pk-styles").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("number-plate");
+  expect(await page.locator("#pk-number").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("number-plate");
+
+  const numberGroup = page.locator('.pk-reward-group[data-group="number-plate"]');
   await numberGroup.locator("summary").click();
   await numberGroup.locator('button[data-slot="design"][data-i="1"]').click();
   await expect(numberGroup).toHaveAttribute("open", "");
   await expect(numberGroup.locator('button[data-slot="design"][data-i="1"]')).toHaveAttribute("aria-pressed", "true");
 
-  const helmetGroup = page.locator('.pk-reward-group[data-group="helmet"]');
+  const helmetGroup = page.locator('.pk-reward-group[data-group="visor"]');
   await helmetGroup.locator("summary").click();
   await expect(helmetGroup).toHaveAttribute("open", "");
   expect(await numberGroup.evaluate(function (el) { return el.open; })).toBe(false);
@@ -114,4 +134,23 @@ test("reward categories stay open while a choice is applied", async ({ page }) =
   });
   expect(noStripStyle.background).toContain("repeating-conic-gradient");
   expect(noStripStyle.border).toBe("rgb(255, 212, 0)");
+
+  const backgroundGroup = page.locator('.pk-reward-group[data-group="background"]');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    if (!(await numberGroup.evaluate(function (el) { return el.open; }))) {
+      await numberGroup.locator("summary").click();
+    }
+    await page.evaluate(function () {
+      var summary = document.querySelector('.pk-reward-group[data-group="background"] summary');
+      window.scrollTo({ top: window.scrollY + summary.getBoundingClientRect().top - 180, behavior: "instant" });
+    });
+    const beforeTop = await backgroundGroup.locator("summary").evaluate(function (el) { return el.getBoundingClientRect().top; });
+    await backgroundGroup.locator("summary").evaluate(function (el) { el.click(); });
+    await page.waitForTimeout(30);
+    const afterTop = await backgroundGroup.locator("summary").evaluate(function (el) { return el.getBoundingClientRect().top; });
+    expect(Math.abs(afterTop - beforeTop), "clicked category remains anchored at " + width + "px").toBeLessThanOrEqual(1);
+    const backgroundHeight = await backgroundGroup.evaluate(function (el) { return el.getBoundingClientRect().height; });
+    expect(backgroundHeight, "background category has no reserved blank space at " + width + "px").toBeLessThan(200);
+  }
 });
