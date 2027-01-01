@@ -21,11 +21,11 @@
     ladder: $("ladder"), recent: $("recent-list"),
     picker: $("avatar-picker"), pkPreview: $("picker-preview"), pkPatterns: $("pk-patterns"),
     pkColours: $("pk-colours"), pkBases: $("pk-bases"), pkVisors: $("pk-visors"), pkStyles: $("pk-styles"),
-    pkRandom: $("picker-random"), pkNumber: $("pk-number"), pkSave: $("picker-save"),
+    pkRandom: $("picker-random"), pkNumber: $("pk-number"), pkSave: $("picker-save"), pkRewards: $("pk-rewards"),
     pkCancel: $("picker-cancel"), pkMsg: $("picker-msg")
   };
 
-  var state = { client: null, user: null, avatar: null, draft: null };
+  var state = { client: null, user: null, avatar: null, draft: null, openRewardGroup: null };
 
   function reduced() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -162,31 +162,46 @@
     return need ? ' disabled data-need="L' + need + '" title="Unlocks at level ' + need + '"' : "";
   }
 
-  // the reward groups are added under the visor buttons
-  var rewardBox = null;
-  function drawRewards(d) {
-    if (!rewardBox) {
-      rewardBox = document.createElement("div");
-      rewardBox.className = "pk-rewards";
-      els.pkVisors.parentNode.insertBefore(rewardBox, els.pkVisors.nextSibling);
-      rewardBox.addEventListener("click", function (e) {
-        var b = e.target.closest("button[data-slot]");
-        if (!b || b.disabled) { return; }
-        state.draft[b.getAttribute("data-slot")] = parseInt(b.getAttribute("data-i"), 10);
-        drawPicker();
-      });
+  var rewardBox = els.pkRewards;
+  rewardBox.addEventListener("click", function (e) {
+    var summary = e.target.closest("summary[data-group]");
+    if (summary) {
+      window.setTimeout(function () {
+        var open = rewardBox.querySelector("details[open]");
+        state.openRewardGroup = open ? open.getAttribute("data-group") : null;
+      }, 0);
     }
+    var b = e.target.closest("button[data-slot]");
+    if (!b || b.disabled) { return; }
+    var group = b.closest("details[data-group]");
+    state.openRewardGroup = group ? group.getAttribute("data-group") : null;
+    state.draft[b.getAttribute("data-slot")] = parseInt(b.getAttribute("data-i"), 10);
+    drawPicker();
+  });
+
+  function drawRewards(d) {
     var next = P.rewardsBetween(state.level || 1, 50)[0];
+    var groups = [
+      { key: "numbers", name: "Number styles", items: [["design", "Number design", P.NUMBER_SETS], ["place", "Number position", P.PLACES]] },
+      { key: "helmet", name: "Helmet finish", items: [["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS]] },
+      { key: "details", name: "Plate & decals", items: [["plate", "Plate shape (Classic numbers)", P.PLATES], ["decal", "Chin decal", P.DECALS], ["tint", "Decal colour", P.TINTS]] }
+    ];
     var html = '<p class="pk-next">' + (next ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>" : "Every collectible is unlocked.") + "</p>";
-    [["design", "Number design", P.NUMBER_SETS], ["place", "Number position", P.PLACES], ["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS], ["plate", "Plate shape (Classic numbers)", P.PLATES], ["decal", "Chin decal", P.DECALS], ["tint", "Decal colour", P.TINTS]].forEach(function (g) {
-      html += "<h4>" + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
-      g[2].forEach(function (item, i) {
-        var name = item.name || item, need = lockedAt(g[0], i);
-        html += '<button type="button" data-slot="' + g[0] + '" data-i="' + i + '" aria-pressed="' + ((d[g[0]] || 0) === i) + '"' + lockAttrs(g[0], i) +
-          ' aria-label="' + g[1] + ": " + name + (need ? ", unlocks at level " + need : "") + '"' +
-          (item.hex ? ' style="background:' + item.hex + '">' : ">" + (item.hex === "" ? name : name + (need ? " (L" + need + ")" : ""))) + "</button>";
+    groups.forEach(function (group) {
+      html += '<details class="pk-reward-group" name="avatar-reward-group" data-group="' + group.key + '"' +
+        (state.openRewardGroup === group.key ? " open" : "") + '><summary>' + group.name + "</summary><div class=\"pk-reward-options\">";
+      group.items.forEach(function (g) {
+        html += '<div class="pk-reward-set"><h4>' + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
+        g[2].forEach(function (item, i) {
+          var name = item.name || item, need = lockedAt(g[0], i), emptyStrip = g[0] === "strip" && i === 0;
+          html += '<button type="button" data-slot="' + g[0] + '" data-i="' + i + '" aria-pressed="' + ((d[g[0]] || 0) === i) + '"' + lockAttrs(g[0], i) +
+            ' aria-label="' + g[1] + ": " + name + (need ? ", unlocks at level " + need : "") + '"' +
+            (item.hex ? ' style="background:' + item.hex + '">' : ">" +
+              (emptyStrip ? "" : (item.hex === "" ? name : name + (need ? " (L" + need + ")" : "")))) + "</button>";
+        });
+        html += "</div></div>";
       });
-      html += "</div>";
+      html += "</div></details>";
     });
     rewardBox.innerHTML = html;
     // each number design is shown with the player's own number
@@ -399,6 +414,7 @@
       state.client = client;
       state.user = user;
       state.avatar = null;
+      state.openRewardGroup = null;
       els.name.textContent = displayName || "Driver";
       els.levelup.hidden = true;
       closePicker();
@@ -407,6 +423,7 @@
     },
     clear: function () {
       state.user = null;
+      state.openRewardGroup = null;
       card.hidden = true;
       els.fill.style.width = "0";
     }
