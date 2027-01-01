@@ -178,7 +178,7 @@
     }
     var next = P.rewardsBetween(state.level || 1, 50)[0];
     var html = '<p class="pk-next">' + (next ? "Next unlock at level " + next.level + ": <b>" + P.itemName(next) + "</b>" : "Every collectible is unlocked.") + "</p>";
-    [["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS], ["plate", "Plate shape", P.PLATES], ["decal", "Chin decal", P.DECALS]].forEach(function (g) {
+    [["design", "Number design", P.NUMBER_SETS], ["place", "Number position", P.PLACES], ["background", "Background", P.BACKGROUNDS], ["strip", "Visor strip", P.STRIPS], ["plate", "Plate shape (Classic numbers)", P.PLATES], ["decal", "Chin decal", P.DECALS], ["tint", "Decal colour", P.TINTS]].forEach(function (g) {
       html += "<h4>" + g[1] + '</h4><div class="' + (g[2][0].hex !== undefined ? "pk-colours" : "pk-opts") + '">';
       g[2].forEach(function (item, i) {
         var name = item.name || item, need = lockedAt(g[0], i);
@@ -189,6 +189,13 @@
       html += "</div>";
     });
     rewardBox.innerHTML = html;
+    // each number design is shown with the player's own number
+    rewardBox.querySelectorAll('button[data-slot="design"]').forEach(function (b) {
+      var i = +b.getAttribute("data-i");
+      if (!i || !window.LO_NUMBERS) { return; }
+      var art = window.LO_NUMBERS.art(i, d.number, P.numberColours(d));
+      b.insertAdjacentHTML("afterbegin", '<svg class="pk-num" viewBox="-20 -20 ' + art.width + ' 180" aria-hidden="true">' + art.body + "</svg>");
+    });
   }
 
   // an ordinary level-up lists the new collectibles; a rank promotion is bigger and shows the reward on the helmet
@@ -234,9 +241,50 @@
     return html;
   }
 
-  function drawPicker() {
+  // ---------- 3D preview (loaded the first time the editor opens; the flat helmet is the fallback) ----------
+  var view3d = null, box3d = null, loading3d = false;
+  function start3d() {
+    if (loading3d || !window.WebGLRenderingContext) { return; }
+    loading3d = true;
+    var column = els.pkPreview.parentNode;
+    var wrap = document.createElement("div");
+    wrap.className = "pk-3d";
+    wrap.innerHTML = '<div class="pk-3d-view"></div><div class="pk-3d-views"></div>';
+    column.appendChild(wrap);
+    box3d = wrap.firstChild;
+    function fail(err) { console.error(err); wrap.remove(); column.classList.remove("has-3d"); view3d = null; }
+    window.addEventListener("lo-helmet3d-ready", function () {
+      try {
+        view3d = window.LO_HELMET3D.create(box3d, function (err) { if (err) { fail(err); } });
+      } catch (e) { fail(e); return; }
+      [["Front", 0, 0.2], ["Side", 90, 0.2], ["Rear", 180, 0.5], ["3/4", 38, 1]].forEach(function (v) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = v[0];
+        b.addEventListener("click", function () { view3d.look(v[1], v[2]); });
+        wrap.lastChild.appendChild(b);
+      });
+      column.classList.add("has-3d");
+      if (state.draft) { preview(); }
+    }, { once: true });
+    var script = document.createElement("script");
+    script.type = "module";
+    script.src = "helmet3d.js";
+    script.onerror = fail;
+    document.head.appendChild(script);
+  }
+
+  function preview() {
     var d = state.draft;
     els.pkPreview.innerHTML = P.avatarSvg(d, 132);
+    if (view3d) {
+      view3d.set(d);
+      box3d.style.backgroundColor = P.BACKGROUNDS[d.background || 0].hex;
+    }
+  }
+
+  function drawPicker() {
+    var d = state.draft;
+    preview();
 
     var html = "";
     P.PATTERNS.forEach(function (name, i) {
@@ -248,7 +296,7 @@
     els.pkBases.innerHTML = swatches(P.BASES, "base", d.base, "Shell");
     els.pkColours.innerHTML = swatches(P.COLOURS, "colour", d.colour, "Pattern");
     els.pkVisors.innerHTML = options(P.VISORS.map(function (v) { return v.name; }), "visor", d.visor, "Visor");
-    els.pkStyles.innerHTML = options(P.STYLES, "style", d.style, "Number plate");
+    els.pkStyles.innerHTML = options(P.STYLES, "style", d.style, "Number colour");
     els.pkNumber.value = String(d.number);
     drawRewards(d);
   }
@@ -256,10 +304,12 @@
   function openPicker() {
     var a = state.avatar || P.defaultAvatar(state.user.id);
     state.draft = { pattern: a.pattern, colour: a.colour, base: a.base || 0, visor: a.visor || 0, style: a.style || 0, number: a.number,
-      background: a.background || 0, strip: a.strip || 0, plate: a.plate || 0, decal: a.decal || 0 };
+      background: a.background || 0, strip: a.strip || 0, plate: a.plate || 0, decal: a.decal || 0,
+      design: a.design || 0, place: a.place || 0, tint: a.tint || 0 };
     els.pkMsg.textContent = "";
     drawPicker();
     els.picker.hidden = false;
+    start3d();
     els.edit.setAttribute("aria-expanded", "true");
   }
 
@@ -308,7 +358,7 @@
     var n = parseInt(els.pkNumber.value, 10);
     if (isNaN(n)) { return; }
     state.draft.number = Math.max(1, Math.min(99, n));
-    els.pkPreview.innerHTML = P.avatarSvg(state.draft, 132);
+    preview();
   });
 
   els.pkNumber.addEventListener("change", function () {
@@ -327,7 +377,7 @@
         var why = res.error.message || "unknown error";
         var missing = /schema cache|could not find|does not exist|PGRST202|42883/i.test(why + " " + (res.error.code || ""));
         els.pkMsg.textContent = missing
-          ? "Saving is not available yet: the database update (047_avatar_rank_rewards.sql) has not been run in Supabase. (" + why + ")"
+          ? "Saving is not available yet: the database update (048_number_designs.sql) has not been run in Supabase. (" + why + ")"
           : "Could not save the avatar: " + why;
         return;
       }

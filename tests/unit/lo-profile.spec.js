@@ -12,7 +12,7 @@ const profile = loadProfile();
 
 // The avatar patterns used by the database (migration 019: the constraint and set_avatar).
 function databasePatterns() {
-  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "047_avatar_rank_rewards.sql"), "utf8");
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "048_number_designs.sql"), "utf8");
   const found = [];
   const re = /~ '(\^p[^']*)'/g;
   let m;
@@ -293,8 +293,18 @@ test("reward items round-trip through the avatar code, and the database accepts 
 
 test("each rank promotion has a major reward, and the database holds the same list", function () {
   expect([...new Set(profile.RANK_REWARDS.map((u) => u.level))]).toEqual(profile.RANKS.slice(1).map((r) => r.from));
-  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "047_avatar_rank_rewards.sql"), "utf8");
-  const rows = [...sql.matchAll(/\('([bpv])',(\d+),(\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
+  const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "048_number_designs.sql"), "utf8");
+  const rows = [...sql.matchAll(/\('([bpvf])',(\d+),(\d+)\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
   expect(rows).toEqual(profile.RANK_REWARDS.map((u) => [u.slot, u.index, u.level]));
   expect(profile.rewardsBetween(1, 50).length).toBe(profile.UNLOCKS.length + profile.RANK_REWARDS.length);
+});
+
+test("number design, position and decal colour survive the avatar code, and old codes are unchanged", () => {
+  const old = "p1-c10-b0-v0-s0-n27";
+  expect(profile.buildCode(profile.parseAvatar(old))).toBe(old);
+  const code = old + "-g0-t0-r0-d0-f6-w1-k2";
+  expect(profile.buildCode(profile.parseAvatar(code))).toBe(code);
+  expect(profile.parseAvatar(old + "-g0-t0-r0-d0-f7-w0-k0")).toBeNull();
+  expect(profile.unlockLevel("design", 6)).toBe(35);
+  expect(profile.unlockLevel("place", 1)).toBe(1);
 });

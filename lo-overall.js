@@ -67,12 +67,8 @@
   function car(r, avatar) {
     var P = window.LO_PROFILE, box = el("span", "ov-car");
     if (!P || !window.LO_CAR) { return box; }
-    var a = P.parseAvatar(avatar) || P.defaultAvatar(r.user_id);
-    var shell = P.BASES[a.base || 0].hex, accent = P.COLOURS[a.colour].hex;
-    if (!a.base) { shell = accent; accent = "#f3f3f0"; }     // a charcoal car would vanish on the dark page
     var node = window.LO_CAR.svg(null, { label: r.display_name + "'s car" });
-    node.style.setProperty("--car", shell);
-    node.style.setProperty("--car-accent", accent);
+    P.livery(node, avatar, r.user_id);
     box.appendChild(node);
     return box;
   }

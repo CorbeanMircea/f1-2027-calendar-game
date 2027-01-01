@@ -213,6 +213,17 @@ This section supersedes older statements above about migrations, leaderboards, X
 - Suites reported green: unit and smoke 146, local browser and API 203, SQL 495 checks in 21 files. Re-run them after any change to
   functions, scoring or deadlines.
 
+## 3D helmet avatar (added 1 Jan 2027)
+- Edit avatar (account.html) shows a rotatable 3D helmet: helmet3d.js (Three.js 0.170.0 from jsDelivr), model in
+  assets/helmet/helmet.glb. The model is modified from "Racing helmet" by MizuCorp, CC BY 4.0 (assets/helmet/CREDITS.txt).
+- helmet3d-patterns.js draws the 15 patterns for both the 3D helmet and the small flat avatars. lo-numbers.js holds the six number
+  designs. Pages that draw avatars load both before lo-profile.js.
+- Migration 048 (run and its test passed): the avatar code may end in -f<design 0-6>-w<0 sides, 1 rear>-k<decal colour 0-2>.
+  Designs unlock at levels 4, 8, 12, 18, 25, 35: Apex, Heritage, Sumi, Forge, Monolith, Gothic. Older codes stay valid.
+- Championship cars still use the old flat pattern shapes.
+- The owner reported Account, Championship and Market working after the fix of 1 Jan 2027.
+- The MizuCorp credit is on credits.html. Open: test the 3D editor on a phone after publishing.
+
 ## Outstanding
 1. Closer to the date: the owner confirms the Bahrain Sprint Qualifying time (18:30 local) against the official FIA/F1 timetable (only a
    secondary source gave it) and adjusts it by hand if the importer has not corrected it.

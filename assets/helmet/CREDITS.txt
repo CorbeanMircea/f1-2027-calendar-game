@@ -1,0 +1,5 @@
+helmet.glb is based on "Racing helmet" by MizuCorp
+https://sketchfab.com/3d-models/racing-helmet-b92c1426837e47778db2487f2c2d7121
+Licence: CC BY 4.0, http://creativecommons.org/licenses/by/4.0/
+Changes: visor closed, floor removed, shell smoothed and re-unwrapped; spoiler, intakes,
+side panels, chin intake, visor surround and trim added; materials replaced.

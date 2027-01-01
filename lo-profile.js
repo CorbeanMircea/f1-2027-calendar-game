@@ -113,7 +113,8 @@
   }
 
   // ---------- Avatar (helmet on a tile, viewBox 64 x 64) ----------
-  // Code format: p<pattern>-c<accent>-b<base>-v<visor>-s<number style>-n<number>
+  // Code format: p<pattern>-c<accent>-b<base>-v<visor>-s<number colour>-n<number>
+  //   then -g<background>-t<strip>-r<plate>-d<decal>, then -f<number design>-w<0 side, 1 rear>-k<decal colour>
   // Older codes without the b/v/s part (p3-c5-n27) still work and use the defaults.
   var PATTERNS = ["Trim", "Stripe", "Twin stripe", "Chevron", "Split", "Diagonal", "Dots", "Checker", "Front", "Cap", "Ring", "Zigzag", "Lightning", "Flames", "Champion laurel"];
 
@@ -154,6 +155,9 @@
   var SLOTS = { c: { key: "colour", first: 10, count: 10, label: "Accent colour" }, g: { key: "background", first: 1, count: 10, label: "Background" },
     t: { key: "strip", first: 1, count: 8, label: "Visor strip" }, r: { key: "plate", first: 1, count: 6, label: "Number plate" },
     d: { key: "decal", first: 1, count: 9, label: "Decal" } };
+  var NUMBER_SETS = ["Classic", "Apex", "Heritage", "Sumi", "Forge", "Monolith", "Gothic"];
+  var PLACES = ["Sides", "Rear"];
+  var TINTS = ["White", "Accent", "Dark"];
   var RANK_LEVELS = [4, 8, 12, 18, 25, 35];      // kept for the rank rewards
   var ORDER = "cgdtrcgdtrcgdtcgdrtcgdcgtrdcgtdrcgtdcgrtdcg";
 
@@ -161,7 +165,10 @@
   var RANK_REWARDS = [
     { level: 4, slot: "b", key: "base", index: 10 }, { level: 8, slot: "p", key: "pattern", index: 12 }, { level: 8, slot: "p", key: "pattern", index: 13 },
     { level: 12, slot: "b", key: "base", index: 11 }, { level: 12, slot: "v", key: "visor", index: 4 }, { level: 18, slot: "b", key: "base", index: 12 },
-    { level: 25, slot: "p", key: "pattern", index: 14 }, { level: 35, slot: "b", key: "base", index: 13 }
+    { level: 25, slot: "p", key: "pattern", index: 14 }, { level: 35, slot: "b", key: "base", index: 13 },
+    // number designs, one per rank promotion (migration 048)
+    { level: 4, slot: "f", key: "design", index: 1 }, { level: 8, slot: "f", key: "design", index: 2 }, { level: 12, slot: "f", key: "design", index: 3 },
+    { level: 18, slot: "f", key: "design", index: 4 }, { level: 25, slot: "f", key: "design", index: 5 }, { level: 35, slot: "f", key: "design", index: 6 }
   ];
 
   var UNLOCKS = (function () {
@@ -188,6 +195,7 @@
     if (u.key === "pattern") { return PATTERNS[u.index] + " pattern"; }
     if (u.key === "base") { return BASES[u.index].name + " shell"; }
     if (u.key === "visor") { return VISORS[u.index].name + " visor"; }
+    if (u.key === "design") { return NUMBER_SETS[u.index] + " numbers"; }
     var list = { colour: COLOURS, background: BACKGROUNDS, strip: STRIPS, plate: PLATES, decal: DECALS }[u.key];
     var item = list[u.index];
     return (item.name || item) + " " + SLOTS[u.slot].label.toLowerCase();
@@ -226,7 +234,7 @@
   var uid = 0;
 
   function parseAvatar(code) {
-    var m = /^p(\d{1,2})-c(\d{1,2})(?:-b(\d{1,2})-v(\d)-s(\d))?-n(\d{1,2})(?:-g(\d{1,2})-t(\d)-r(\d)-d(\d))?$/.exec(String(code || ""));
+    var m = /^p(\d{1,2})-c(\d{1,2})(?:-b(\d{1,2})-v(\d)-s(\d))?-n(\d{1,2})(?:-g(\d{1,2})-t(\d)-r(\d)-d(\d)(?:-f(\d)-w(\d)-k(\d))?)?$/.exec(String(code || ""));
     if (!m || (m[2].length > 1 && m[2].charAt(0) === "0") || (m[3] && m[3].length > 1 && m[3].charAt(0) === "0") || (m[7] && m[7].length > 1 && m[7].charAt(0) === "0")) { return null; }
     var a = {
       pattern: parseInt(m[1], 10), colour: parseInt(m[2], 10),
@@ -239,16 +247,22 @@
     if (m[7] !== undefined) {
       a.background = parseInt(m[7], 10); a.strip = parseInt(m[8], 10); a.plate = parseInt(m[9], 10); a.decal = parseInt(m[10], 10);
       if (a.background > 10 || a.strip > 8 || a.plate > 6) { return null; }
+      if (m[11] !== undefined) {
+        a.design = parseInt(m[11], 10); a.place = parseInt(m[12], 10); a.tint = parseInt(m[13], 10);
+        if (a.design > 6 || a.place > 1 || a.tint > 2) { return null; }
+      }
     }
     return a;
   }
 
   // the reward part is written only when something in it is used, so older codes stay as they were
   function buildCode(a) {
-    var extra = a.background || a.strip || a.plate || a.decal;
+    var tail = a.design || a.place || a.tint;
+    var extra = tail || a.background || a.strip || a.plate || a.decal;
     return "p" + a.pattern + "-c" + a.colour + "-b" + (a.base || 0) + "-v" + (a.visor || 0) +
       "-s" + (a.style || 0) + "-n" + a.number +
-      (extra ? "-g" + (a.background || 0) + "-t" + (a.strip || 0) + "-r" + (a.plate || 0) + "-d" + (a.decal || 0) : "");
+      (extra ? "-g" + (a.background || 0) + "-t" + (a.strip || 0) + "-r" + (a.plate || 0) + "-d" + (a.decal || 0) : "") +
+      (tail ? "-f" + (a.design || 0) + "-w" + (a.place || 0) + "-k" + (a.tint || 0) : "");
   }
 
 
@@ -308,6 +322,39 @@
       return '<stop offset="' + (i / 4) + '" stop-color="' + c + '"/>'; }).join("") + "</linearGradient>";
   }
 
+  // main, second and edge colour of a collectible number
+  function numberColours(a) {
+    var accent = COLOURS[a.colour].hex, style = a.style || 0;
+    var main = style === 1 ? accent : (style === 2 ? "#0d0e10" : "#f3f3f0");
+    return { main: main, second: style === 1 || accent === main ? (main === "#f3f3f0" ? "#e0262c" : "#f3f3f0") : accent,
+      edge: inkOn(main) };
+  }
+  function decalColour(a) { return a.tint === 1 ? COLOURS[a.colour].hex : (a.tint === 2 ? "#0d0e10" : "#f3f3f0"); }
+
+  // the 3D pattern art seen from the side; the older flat shapes are the fallback without a canvas
+  function patternArt(a, accent, base) {
+    if (window.LO_PATTERNS_3D && typeof document !== "undefined") {
+      return '<image x="9" y="11" width="48" height="41" preserveAspectRatio="none" href="' +
+        window.LO_PATTERNS_3D.flat(a.pattern, { accent: accent, ink: inkOn(base), shade: shadeOf(accent) }) + '"/>';
+    }
+    return patternShapes(a.pattern, accent);
+  }
+  function shadeOf(hex) {
+    return "#" + [1, 3, 5].map(function (i) { return ("0" + Math.round(parseInt(hex.substr(i, 2), 16) * 0.6).toString(16)).slice(-2); }).join("");
+  }
+
+  function numberArt(a, disc, base, fs) {
+    if (a.design && window.LO_NUMBERS) {
+      var n = window.LO_NUMBERS.art(a.design, a.number, numberColours(a));
+      var k = 0.11;
+      return '<g transform="translate(' + (ROUNDEL.x - (n.width / 2 - 20) * k) + " " + (ROUNDEL.y - 70 * k) + ") scale(" + k + ')">' + n.body + "</g>";
+    }
+    return (a.plate ? '<path d="' + PLATE_PATHS[a.plate] + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>' :
+      '<circle cx="' + ROUNDEL.x + '" cy="' + ROUNDEL.y + '" r="' + ROUNDEL.r + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>') +
+      '<text x="' + ROUNDEL.x + '" y="' + (ROUNDEL.y + fs * 0.36) + '" text-anchor="middle" font-size="' + fs +
+      '" font-weight="800" fill="' + inkOn(disc) + '" style="font-family:var(--font-display,Arial,sans-serif)">' + a.number + "</text>";
+  }
+
   function avatarSvg(source, size, userId) {
     var a = typeof source === "string" ? parseAvatar(source) : source;
     if (!a) { a = defaultAvatar(userId); }
@@ -331,16 +378,47 @@
       '<rect width="64" height="64" fill="' + BACKGROUNDS[a.background || 0].hex + '"/>' +
       '<g transform="translate(-7.6 -6)  scale(1.2)">' +
       '<path d="' + BODY + '" fill="' + shellFill + '"' + (holo ? ' class="av-holo"' : "") + '/>' +
-      '<g clip-path="url(#' + id + ')">' + patternShapes(a.pattern, accent) + "</g>" +
+      '<g clip-path="url(#' + id + ')">' + patternArt(a, accent, base) + "</g>" +
       '<path d="' + VISOR + '" fill="' + visorFill + '" stroke="#15181d" stroke-width="1"/>' +
       '<path d="M36 30 L52 31.5" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" fill="none"/>' +
       (a.strip ? '<path d="M32.6 27 L57 29 L57 32.4 L30.8 30.6 Z" fill="' + STRIPS[a.strip].hex + '"/>' : "") +
-      (a.decal ? '<path transform="translate(42 46.5) scale(.95)" fill-rule="evenodd" d="' + DECAL_PATHS[a.decal] + '" fill="' + inkOn(base) + '"/>' : "") +
-      (a.plate ? '<path d="' + PLATE_PATHS[a.plate] + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>' :
-        '<circle cx="' + ROUNDEL.x + '" cy="' + ROUNDEL.y + '" r="' + ROUNDEL.r + '" fill="' + disc + '" stroke="' + base + '" stroke-width="1.5"/>') +
-      '<text x="' + ROUNDEL.x + '" y="' + (ROUNDEL.y + fs * 0.36) + '" text-anchor="middle" font-size="' + fs +
-      '" font-weight="800" fill="' + inkOn(disc) + '" style="font-family:var(--font-display,Arial,sans-serif)">' + a.number + "</text>" +
+      (a.decal ? '<path transform="translate(42 46.5) scale(.95)" fill-rule="evenodd" d="' + DECAL_PATHS[a.decal] + '" fill="' + decalColour(a) + '" stroke="' + base + '" stroke-width="0.9"/>' : "") +
+      numberArt(a, disc, base, fs) +
       (holo ? '<path d="M24 16L22 6L29 11L34 5.5L39 11L46 6L44 16Z" fill="#ffd400" stroke="#0d0e10" stroke-width="1.2"/>' : "") + "</g></svg>";
+  }
+
+  // ---------- the player's car: the helmet's shell, finish and pattern ----------
+  var carCount = 0;
+  function livery(node, code, userId) {
+    var a = parseAvatar(code) || defaultAvatar(userId);
+    var shell = BASES[a.base || 0];
+    var accent = COLOURS[a.colour].hex;
+    var body = shell.hex;
+    if (!a.base) { body = accent; accent = "#f3f3f0"; }      // a charcoal car would vanish on the dark page
+    var id = "lv" + (++carCount);
+    var fill = shell.finish ? "url(#" + id + "f)" : body;
+    node.style.setProperty("--car", body);
+    node.style.setProperty("--car-accent", accent);
+    var parts = node.querySelectorAll(".car-body");
+    var clip = "";
+    Array.prototype.forEach.call(parts, function (p) {
+      p.style.fill = fill;
+      clip += '<path d="' + p.getAttribute("d") + '"/>';
+      if (shell.finish === "carbon") { p.style.stroke = "#8b939e"; p.style.strokeWidth = "2"; }
+      if (shell.finish === "holo") { p.classList.add("av-holo"); }
+    });
+    var extra = node.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
+    extra.setAttribute("class", "car-livery");
+    var finish = shell.finish ? finishFill(shell.finish, id + "f") : "";
+    if (shell.finish === "carbon") { finish = finish.replace('patternUnits="userSpaceOnUse"', 'patternUnits="userSpaceOnUse" patternTransform="scale(5)"'); }
+    // the helmet pattern (drawn in its 64 x 64 square) stretched along the engine cover and nose
+    extra.innerHTML = "<defs>" + finish + '<clipPath id="' + id + 'c">' + clip + "</clipPath></defs>" +
+      (shell.finish === "holo" ? "<style>@media (prefers-reduced-motion:no-preference){.av-holo{animation:av-holo 6s linear infinite}@keyframes av-holo{to{filter:hue-rotate(360deg)}}}</style>" : "") +
+      '<g clip-path="url(#' + id + 'c)"><g transform="translate(20 44) scale(10.5 3.9)">' + patternShapes(a.pattern, accent) + "</g></g>";
+    // above the body panels, below the stripe, cockpit and wheels
+    var above = node.querySelector(".car-sheen");
+    node.insertBefore(extra, above);
+    return node;
   }
 
   window.LO_PROFILE = {
@@ -349,7 +427,10 @@
     xpForLevel: xpForLevel, levelFor: levelFor, tierFor: tierFor, rankFor: rankFor,
     badgeSvg: badgeSvg, avatarSvg: avatarSvg, parseAvatar: parseAvatar,
     buildCode: buildCode, defaultAvatar: defaultAvatar,
+    NUMBER_SETS: NUMBER_SETS, PLACES: PLACES, TINTS: TINTS, PLATE_PATHS: PLATE_PATHS, DECAL_PATHS: DECAL_PATHS,
+    numberColours: numberColours, decalColour: decalColour, inkOn: inkOn,
     BACKGROUNDS: BACKGROUNDS, STRIPS: STRIPS, PLATES: PLATES, DECALS: DECALS,
-    UNLOCKS: UNLOCKS, RANK_REWARDS: RANK_REWARDS, rewardsBetween: rewardsBetween, unlockLevel: unlockLevel, itemName: itemName
+    livery: livery, UNLOCKS: UNLOCKS, RANK_REWARDS: RANK_REWARDS, rewardsBetween: rewardsBetween, unlockLevel: unlockLevel, itemName: itemName
   };
+  window.LO_HELMET = window.LO_PROFILE;      // the Market page has its own LO_PROFILE (market-profile.js)
 })();

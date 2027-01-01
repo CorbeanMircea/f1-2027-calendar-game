@@ -1,0 +1,15 @@
+/* 3D helmet preview and number design buttons in Edit avatar */
+.picker-preview.has-3d { width: 340px; align-self: start; position: sticky; top: 76px; }
+.picker-preview.has-3d .av-tile { display: none; }
+.pk-3d { display: none; }
+.picker-preview.has-3d .pk-3d { display: block; }
+.picker-preview:not(.has-3d) .pk-3d { display: block; visibility: hidden; position: absolute; width: 320px; }
+.pk-3d-view { height: 340px; border: 1px solid var(--hair); touch-action: none; }
+.pk-3d-view canvas { display: block; }
+.pk-3d-views { display: flex; gap: 6px; margin-top: 8px; }
+.pk-3d-views button { flex: 1; padding: 8px 0; border: 1px solid var(--hair-strong); background: transparent; color: var(--text); cursor: pointer; }
+.pk-num { display: block; height: 34px; margin: 0 auto 4px; }
+@media (max-width: 720px) {
+  .picker-preview.has-3d { width: 100%; position: static; justify-self: stretch; }
+  .pk-3d-view { height: 300px; }
+}

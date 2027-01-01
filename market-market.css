@@ -245,3 +245,6 @@ body.mk-modal-open { overflow: hidden; }
 /* very narrow phones: the four tab labels must fit */
 @media (max-width: 360px) { .mk-tabs .sess-tab { padding-left: 1px; padding-right: 1px; } .mk-tabs .tab-ty { font-size: 0.8rem; letter-spacing: 0; } }
 @media (max-width: 420px) { .mk-tabs { grid-template-columns: repeat(4, auto); } }
+
+.mk-helmet { float: left; width: 32px; margin: 2px 8px 0 0; }
+.mk-helmet svg { display: block; }

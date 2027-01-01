@@ -1092,6 +1092,22 @@
     try { window.localStorage.setItem(seenKey(), JSON.stringify(now)); } catch (e) { /* private mode: no memory, no harm */ }
   }
 
+  // helmets are decoration: the table is complete without them
+  function paintHelmets(body) {
+    var P = window.LO_HELMET;
+    if (!P) { return; }
+    var draw = function (rows) {
+      var looks = {};
+      rows.forEach(function (p) { looks[p.user_id] = p.avatar; });
+      Array.prototype.forEach.call(body.querySelectorAll(".mk-helmet"), function (n) {
+        var user = n.getAttribute("data-user");
+        n.innerHTML = P.avatarSvg(looks[user] || null, 32, user);
+      });
+    };
+    Promise.resolve(client.from("player_xp").select("user_id, avatar"))
+      .then(function (r) { draw(r.data || []); }, function () { draw([]); });
+  }
+
   function loadBoard() {
     return client.rpc("fantasy_leaderboard", { p_season: SEASON }).then(function (result) {
       var body = byId("mk-board-body");
@@ -1109,6 +1125,9 @@
         var gap = boardRows[0].o_total - r.o_total;
         tr.appendChild(el("td", "mk-pos", String(i + 1)));
         var player = el("td", "mk-player", r.o_name);
+        var helmet = el("span", "mk-helmet");
+        helmet.setAttribute("data-user", r.o_user);
+        player.insertBefore(helmet, player.firstChild);
         if (mine) { player.appendChild(el("span", "mk-you", "You")); }
         // phones hide the two wide columns, so the same facts sit under the name there
         player.appendChild(el("small", "mk-narrow", r.o_events + (r.o_events === 1 ? " weekend" : " weekends") +
@@ -1121,6 +1140,7 @@
         body.appendChild(tr);
       });
       arriveBoard(body);
+      paintHelmets(body);
       return boardRows;
     });
   }
