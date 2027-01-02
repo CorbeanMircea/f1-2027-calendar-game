@@ -106,6 +106,16 @@ test("reward categories stay open while a choice is applied", async ({ page }) =
   });
   await page.locator("#edit-avatar").click();
 
+  const patternIndexes = await page.locator("#pk-patterns button").evaluateAll(function (buttons) {
+    return buttons.map(function (button) { return Number(button.getAttribute("data-pattern")); });
+  });
+  const expectedPatternIndexes = await page.evaluate(function () {
+    return window.LO_PROFILE.PATTERNS.map(function (_, index) { return index; }).sort(function (a, b) {
+      return window.LO_PROFILE.unlockLevel("pattern", a) - window.LO_PROFILE.unlockLevel("pattern", b) || a - b;
+    });
+  });
+  expect(patternIndexes).toEqual(expectedPatternIndexes);
+
   expect(await page.locator("#pk-visors").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("visor");
   expect(await page.locator("#pk-strips").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("visor");
   expect(await page.locator("#pk-styles").evaluate(function (el) { return el.closest("details").getAttribute("data-group"); })).toBe("number-plate");

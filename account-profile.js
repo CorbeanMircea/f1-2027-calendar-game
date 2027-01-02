@@ -329,7 +329,12 @@
     preview();
 
     var html = "";
-    P.PATTERNS.forEach(function (name, i) {
+    P.PATTERNS.map(function (name, i) {
+      return { name: name, index: i, level: P.unlockLevel("pattern", i) };
+    }).sort(function (a, b) {
+      return a.level - b.level || a.index - b.index;
+    }).forEach(function (pattern) {
+      var name = pattern.name, i = pattern.index;
       var a = { pattern: i, colour: d.colour, base: d.base, visor: d.visor, style: d.style, number: d.number };
       html += '<button type="button" data-pattern="' + i + '" aria-pressed="' + (i === d.pattern) + '" aria-label="' + name +
         ' pattern"' + lockAttrs("pattern", i) + '><span class="av-tile">' + P.avatarSvg(a, 64) + "</span></button>";
