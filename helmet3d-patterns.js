@@ -1,4 +1,4 @@
-// The 15 helmet patterns, drawn for the whole 3D shell (same order as LO_PROFILE.PATTERNS).
+// The 23 helmet patterns, drawn for the whole 3D shell (same order as LO_PROFILE.PATTERNS).
 // Side canvas: u = 0 front of chin ... 1 back of head, h = 0 bottom ... 2 top. Both sides mirror each other.
 // Top canvas: x = -1.3 front ... 1.3 back, z = distance from the centre line (used for true centre stripes).
 (function () {
@@ -150,8 +150,139 @@
         }
         stripe(0, .07, acc);
       }
-    ];
-    designs[index]();
+
+      ,function claw() {
+        function rip(u0, h0, u1, h1, w) {
+          const edge = (k, seed) => {
+            const pts = [];
+            for (let i = 0; i <= 22; i++) {
+              const t = i / 22, taper = Math.pow(Math.sin(Math.PI * t), .75) * (1 - .35 * t);
+              const jag = (i % 2 ? 1.28 : .82) + .18 * Math.sin(i * 2.3 + seed);
+              const x = X(u0 + (u1 - u0) * t), y = Y(h0 + (h1 - h0) * t + .07 * Math.sin(Math.PI * t));
+              const dx = X(u1) - X(u0), dy = Y(h1) - Y(h0), n = Math.hypot(dx, dy);
+              pts.push([x - dy / n * w * k * taper * jag, y + dx / n * w * k * taper * jag]);
+            }
+            return pts;
+          };
+          [[1, acc], [.55, sh], [.28, "#0d0e10"]].forEach(([k, c], layer) => {
+            const pts = edge(k, layer).concat(edge(-k * .8, layer + 3).reverse());
+            side.beginPath(); pts.forEach((p, i) => i ? side.lineTo(p[0], p[1]) : side.moveTo(p[0], p[1]));
+            side.closePath(); side.fillStyle = c; side.fill();
+            if (!layer) { side.strokeStyle = ink; side.lineWidth = 8; side.stroke(); }
+          });
+        }
+        for (let i = 0; i < 4; i++) {
+          const o = i * .085, outer = i === 0 || i === 3;
+          rip(.50 + o, 1.98 - i * .02, .76 + o, .42 + (outer ? .2 : 0), outer ? 42 : 54);
+          if (i < 3) rip(.03 + o, .86, .22 + o, .08 + (i === 1 ? 0 : .08), 38);
+        }
+      },
+      function honeycomb() {
+        const r = 44;
+        for (let c = 0; c < 26; c++) for (let q = 0; q < 16; q++) {
+          const x = c * r * 1.5, y = q * r * 1.732 + (c % 2) * r * .866, k = (x / W - .3) / .55;
+          if (k <= 0) continue;
+          const s = r * Math.min(.9, k);
+          side.beginPath();
+          for (let i = 0; i < 6; i++) side.lineTo(x + s * Math.cos(i * Math.PI / 3), y + s * Math.sin(i * Math.PI / 3));
+          side.closePath(); side.fillStyle = (c * 7 + q * 3) % 11 === 0 ? ink : acc; side.fill();
+        }
+      },
+      function splinter() {
+        let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        [sh, acc, ink, acc, sh].forEach((c, layer) => {
+          for (let i = 0; i < 13; i++) {
+            const u = rnd(), h = rnd() * (layer > 2 ? .9 : 1.1);
+            fill([[u - .1 * rnd(), h], [u + .04, h + .28 * rnd()], [u + .14 * rnd() + .03, h + .03], [u + .01, h - .16 * rnd()]], c);
+          }
+        });
+      },
+      function waves() {
+        const r = 92;
+        for (let row = 0; row < 12; row++) for (let i = -1; i < 10; i++) {
+          const x = i * r * 2 + (row % 2) * r, y = Y(.88) + row * r * .52;
+          [[r, acc], [r * .78, ink], [r * .62, acc], [r * .4, ink], [r * .24, acc]].forEach(([rr, c]) => {
+            side.beginPath(); side.arc(x, y, rr, Math.PI, 0); side.closePath(); side.fillStyle = c; side.fill();
+          });
+        }
+        line([[0, .99], [1, .99]], acc, 26);
+      },
+      function traces() {
+        const run = (pts, c) => { line(pts, c, 20); const p = pts[pts.length - 1];
+          side.beginPath(); side.arc(X(p[0]), Y(p[1]), 26, 0, 7); side.strokeStyle = c; side.lineWidth = 16; side.stroke(); };
+        for (let i = 0; i < 6; i++) {
+          const h = .12 + i * .11, e = .42 + ((i * 5) % 7) * .06;
+          run([[1, h + .25], [.86, h + .25], [.76, h], [e, h]], i % 3 === 1 ? ink : acc);
+        }
+        for (let i = 0; i < 4; i++) {
+          const h = 1.5 + i * .11, e = .2 + ((i * 3) % 4) * .09;
+          run([[1, h - .12], [.84, h - .12], [.74, h], [e, h]], i % 2 ? ink : acc);
+        }
+      },
+      function scales() {
+        function scale(x, y, r) {
+          side.beginPath();
+          side.moveTo(x, y - r * .75);
+          side.bezierCurveTo(x + r * .8, y - r * .8, x + r * 1.05, y - r * .25, x + r * 1.55, y);
+          side.bezierCurveTo(x + r * 1.05, y + r * .25, x + r * .8, y + r * .8, x, y + r * .75);
+          side.quadraticCurveTo(x - r * .45, y, x, y - r * .75);
+          side.closePath();
+          const g = side.createLinearGradient(x - r * .4, y, x + r * 1.55, y);
+          g.addColorStop(0, "#0d0e10"); g.addColorStop(.35, sh); g.addColorStop(.85, acc); g.addColorStop(1, tint);
+          side.fillStyle = g; side.fill(); side.strokeStyle = "#0d0e10"; side.lineWidth = 7; side.stroke();
+          side.beginPath(); side.moveTo(x + r * .15, y); side.lineTo(x + r * 1.3, y);
+          side.strokeStyle = tint; side.lineWidth = r * .09; side.stroke();
+        }
+        for (let c = 18; c >= 0; c--) {
+          const x = W * .33 + c * 66, grow = 40 + Math.min(1, c / 12) * 30;
+          for (let q = -1; q < 15; q++) {
+            const y = q * grow * 1.35 + (c % 2) * grow * .68, h = 2 - 2 * y / H;
+            const start = .42 + .22 * Math.abs(h - 1.15) * (h < 1.15 ? 1.5 : .3) + .03 * Math.sin(q * 2.1);
+            if (x / W > start) scale(x, y, grow);
+          }
+        }
+        for (let i = 0; i < 12; i++) {
+          const x = TW * (.2 + i * .066);
+          top.beginPath(); top.moveTo(x, 0); top.lineTo(x + 58, 0); top.lineTo(x + 78, TH * .11);
+          top.quadraticCurveTo(x + 30, TH * .08, x, 0); top.closePath();
+          top.fillStyle = acc; top.fill(); top.strokeStyle = "#0d0e10"; top.lineWidth = 5; top.stroke();
+        }
+      },
+      function slipstream() {
+        let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 30; i++) {
+          const h = .1 + i * .062, u0 = .02 + rnd() * .55, len = .3 + rnd() * .55, thick = 12 + rnd() * 40;
+          ribbon((t) => [u0 + len * t, h + .16 * (u0 + len * t) * (u0 + len * t)], (t) => thick * Math.pow(t, .6) * (1 - Math.pow(t, 8)) + 2, 40);
+          side.fillStyle = i % 7 === 3 ? ink : (i % 3 ? acc : sh); side.fill();
+        }
+      },
+      function wings() {
+        // a swept wing: long flight feathers on top, shorter ones below, coverts at the shoulder
+        function feather(x, y, ang, len, w, colour) {
+          side.save(); side.translate(x, y); side.rotate(ang);
+          side.beginPath();
+          side.moveTo(0, -w * .4);
+          side.bezierCurveTo(len * .45, -w * .75, len * .85, -w * .6, len, -w * .12);
+          side.bezierCurveTo(len * .96, w * .42, len * .55, w * .55, 0, w * .4);
+          side.closePath();
+          side.fillStyle = colour; side.fill(); side.strokeStyle = "#0d0e10"; side.lineWidth = 9; side.stroke();
+          side.beginPath(); side.moveTo(len * .2, 0); side.quadraticCurveTo(len * .6, -w * .12, len * .9, -w * .12);
+          side.strokeStyle = colour === acc ? tint : acc; side.lineWidth = 6; side.stroke();
+          side.restore();
+        }
+        const fan = (n, len0, len1, w, colour) => {
+          for (let i = n - 1; i >= 0; i--) {
+            const t = i / (n - 1);
+            feather(X(.49 + .012 * i), Y(1.36 - .34 * t), -.46 + .82 * t, len0 + (len1 - len0) * t, w, colour);
+          }
+        };
+        fan(8, 720, 300, 96, acc);
+        fan(6, 430, 200, 86, tint);
+        fan(5, 240, 130, 78, acc);
+        feather(X(.44), Y(1.3), -.5, 260, 110, acc);
+      }
+      ];
+    designs[index < 15 ? index : 15 + [4, 6, 0, 1, 3, 2, 5, 7][index - 15]]();
   }
   const cache = {};
   // side view of a design for the small flat avatars: x = front on the right, as in lo-profile.js

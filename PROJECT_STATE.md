@@ -224,6 +224,9 @@ This section supersedes older statements above about migrations, leaderboards, X
 - The owner reported Account, Championship and Market working after the fix of 1 Jan 2027.
 - The MizuCorp credit is on credits.html. Open: test the 3D editor on a phone after publishing.
 
+- Migration 049 adds patterns 15-22 (Traces, Slipstream, Claw, Honeycomb, Waves, Splinter, Dragon scales, Wings) at levels
+  3, 5, 6, 7, 9, 10, 11 and 14. Their flat versions are drawn from the 3D art.
+
 ## Outstanding
 1. Closer to the date: the owner confirms the Bahrain Sprint Qualifying time (18:30 local) against the official FIA/F1 timetable (only a
    secondary source gave it) and adjusts it by hand if the importer has not corrected it.

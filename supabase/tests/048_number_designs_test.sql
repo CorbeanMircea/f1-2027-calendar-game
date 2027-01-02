@@ -7,6 +7,7 @@ declare
 begin
   if has_function_privilege('anon', 'public.set_avatar(text)', 'execute') then raise exception 'anon can set avatars'; end if;
   if not has_function_privilege('authenticated', 'public.set_avatar(text)', 'execute') then raise exception 'players cannot set avatars'; end if;
+  if position('2[0-2])-c' in v_fn) > 0 then v_re := replace(v_re, '1[0-4])-c', '1[0-9]|2[0-2])-c'); end if;
   if position('(''f'',6,35)' in v_fn) = 0 or position(v_re in v_fn) = 0 then raise exception '048 is not installed'; end if;
   if 'p1-c10-b0-v0-s0-n27' !~ v_re or 'p1-c10-b0-v0-s0-n27-g0-t0-r0-d0' !~ v_re then raise exception 'old codes must stay valid'; end if;
   if 'p1-c10-b0-v0-s0-n27-g0-t0-r0-d0-f6-w1-k2' !~ v_re then raise exception 'new code refused'; end if;

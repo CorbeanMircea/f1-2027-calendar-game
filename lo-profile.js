@@ -116,7 +116,8 @@
   // Code format: p<pattern>-c<accent>-b<base>-v<visor>-s<number colour>-n<number>
   //   then -g<background>-t<strip>-r<plate>-d<decal>, then -f<number design>-w<0 side, 1 rear>-k<decal colour>
   // Older codes without the b/v/s part (p3-c5-n27) still work and use the defaults.
-  var PATTERNS = ["Trim", "Stripe", "Twin stripe", "Chevron", "Split", "Diagonal", "Dots", "Checker", "Front", "Cap", "Ring", "Zigzag", "Lightning", "Flames", "Champion laurel"];
+  var PATTERNS = ["Trim", "Stripe", "Twin stripe", "Chevron", "Split", "Diagonal", "Dots", "Checker", "Front", "Cap", "Ring", "Zigzag", "Lightning", "Flames", "Champion laurel",
+    "Traces", "Slipstream", "Claw", "Honeycomb", "Waves", "Splinter", "Dragon scales", "Wings"];
 
   // Accent colours (the pattern) and base colours (the shell).
   var COLOURS = [
@@ -171,6 +172,11 @@
     { level: 18, slot: "f", key: "design", index: 4 }, { level: 25, slot: "f", key: "design", index: 5 }, { level: 35, slot: "f", key: "design", index: 6 }
   ];
 
+  // extra patterns (migration 049): a second item at these levels, so earlier unlocks do not move
+  var EXTRA_REWARDS = [3, 5, 6, 7, 9, 10, 11, 14].map(function (level, i) {
+    return { level: level, slot: "p", key: "pattern", index: 15 + i };
+  });
+
   var UNLOCKS = (function () {
     var out = [], used = {}, level = 2;
     ORDER.split("").forEach(function (slot) {
@@ -183,12 +189,12 @@
   })();
 
   function unlockLevel(key, index) {
-    var found = UNLOCKS.concat(RANK_REWARDS).filter(function (u) { return u.key === key && u.index === index; })[0];
+    var found = UNLOCKS.concat(RANK_REWARDS, EXTRA_REWARDS).filter(function (u) { return u.key === key && u.index === index; })[0];
     return found ? found.level : 1;
   }
   // everything gained after level "from" up to level "to", in level order
   function rewardsBetween(from, to) {
-    return UNLOCKS.concat(RANK_REWARDS).filter(function (u) { return u.level > from && u.level <= to; })
+    return UNLOCKS.concat(RANK_REWARDS, EXTRA_REWARDS).filter(function (u) { return u.level > from && u.level <= to; })
       .sort(function (a, b) { return a.level - b.level; });
   }
   function itemName(u) {
@@ -229,6 +235,12 @@
         return '<ellipse cx="' + l[0] + '" cy="' + l[1] + '" rx="2.2" ry="4.2" transform="rotate(' + l[2] + " " + l[0] + " " + l[1] + ')"/>'; }).join("") +
         '<path d="M35.5 15L37.3 19.5L42 19.7L38.4 22.6L39.6 27L35.5 24.5L31.4 27L32.6 22.6L29 19.7L33.7 19.5Z"/></g>';
     }
+    // patterns 15 and up exist only as 3D art; the car on the Championship page uses its side view
+    if (window.LO_PATTERNS_3D && typeof document !== "undefined") {
+      return '<image x="9" y="11" width="48" height="41" preserveAspectRatio="none" href="' +
+        window.LO_PATTERNS_3D.flat(p, { accent: c, ink: "#f3f3f0", shade: shadeOf(c) }) + '"/>';
+    }
+    return '<path data-pattern="' + p + '" d="M9 ' + (p + 12) + 'H57V' + (p + 16) + 'H9Z" fill="' + c + '"/>';
   }
 
   var uid = 0;
@@ -243,7 +255,7 @@
       style: m[5] === undefined ? 0 : parseInt(m[5], 10),
       number: parseInt(m[6], 10)
     };
-    if (a.pattern > 14 || a.colour > 19 || a.base > 13 || a.visor > 4 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
+    if (a.pattern > 22 || a.colour > 19 || a.base > 13 || a.visor > 4 || a.style > 2 || a.number < 1 || a.number > 99) { return null; }
     if (m[7] !== undefined) {
       a.background = parseInt(m[7], 10); a.strip = parseInt(m[8], 10); a.plate = parseInt(m[9], 10); a.decal = parseInt(m[10], 10);
       if (a.background > 10 || a.strip > 8 || a.plate > 6) { return null; }
@@ -430,7 +442,7 @@
     NUMBER_SETS: NUMBER_SETS, PLACES: PLACES, TINTS: TINTS, PLATE_PATHS: PLATE_PATHS, DECAL_PATHS: DECAL_PATHS,
     numberColours: numberColours, decalColour: decalColour, inkOn: inkOn,
     BACKGROUNDS: BACKGROUNDS, STRIPS: STRIPS, PLATES: PLATES, DECALS: DECALS,
-    livery: livery, UNLOCKS: UNLOCKS, RANK_REWARDS: RANK_REWARDS, rewardsBetween: rewardsBetween, unlockLevel: unlockLevel, itemName: itemName
+    livery: livery, UNLOCKS: UNLOCKS, RANK_REWARDS: RANK_REWARDS, EXTRA_REWARDS: EXTRA_REWARDS, rewardsBetween: rewardsBetween, unlockLevel: unlockLevel, itemName: itemName
   };
   window.LO_HELMET = window.LO_PROFILE;      // the Market page has its own LO_PROFILE (market-profile.js)
 })();
