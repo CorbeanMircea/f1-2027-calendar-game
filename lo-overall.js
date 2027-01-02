@@ -77,13 +77,43 @@
     return r.prediction_points + " predict \u00b7 " + r.market_points + " market" + (r.provisional ? " *" : "");
   }
 
-  function render(rows, me, avatars) {
+  // a player's helmet opens in 3D
+  function opener(node, r, look) {
+    node.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (!window.LO_SHOWCASE) { return; }
+      window.LO_SHOWCASE.open({ userId: r.user_id, name: r.display_name, avatar: look.avatar, xp: look.xp,
+        facts: [["Position", "P" + r.rank], ["Total", r.total_points], ["Predictions", r.prediction_points], ["Market", r.market_points]] });
+    });
+    return node;
+  }
+  function openButton(cls, label) {
+    var b = el("button", "sh-open " + cls);
+    b.type = "button";
+    b.setAttribute("aria-label", "View " + label + "'s helmet");
+    return b;
+  }
+
+  function render(rows, me, avatars, xp) {
     var leader = rows[0].total_points;
     var podium = el("ol", "ov-podium");
     rows.slice(0, 3).forEach(function (r, i) {
       var li = el("li", "ov-step ov-p" + (i + 1) + (r.user_id === me ? " is-me" : ""));
       li.appendChild(el("span", "ov-place", "P" + r.rank));
-      li.appendChild(helmet(r, avatars[r.user_id], i ? 72 : 96));
+      var look = { avatar: avatars[r.user_id], xp: xp[r.user_id] };
+      var view = openButton("sh-podium", r.display_name);
+      var flat = helmet(r, look.avatar, i ? 72 : 96);
+      view.appendChild(flat);
+      li.appendChild(opener(view, r, look));
+      if (window.LO_SHOWCASE) {
+        // the flat helmet stays if this device cannot draw the 3D one
+        window.LO_SHOWCASE.still(look.avatar, r.user_id).then(function (url) {
+          var img = el("img", "sh-still");
+          img.alt = "";
+          img.src = url;
+          view.replaceChild(img, flat);
+        }, function () { /* keep the flat helmet */ });
+      }
       li.appendChild(el("strong", "ov-name", r.display_name));
       li.appendChild(el("span", "ov-total", String(r.total_points)));
       li.appendChild(el("small", "", split(r)));
@@ -98,7 +128,11 @@
       li.appendChild(el("span", "ov-pos", String(r.rank)));
       li.appendChild(car(r, avatars[r.user_id]));
       var who = el("span", "ov-who");
-      who.appendChild(el("strong", "", r.display_name + (r.user_id === me ? " (you)" : "")));
+      var open = openButton("sh-name", r.display_name);
+      open.appendChild(el("strong", "", r.display_name + (r.user_id === me ? " (you)" : "")));
+      var look = { avatar: avatars[r.user_id], xp: xp[r.user_id] };
+      who.appendChild(opener(open, r, look));
+      opener(li, r, look);
       who.appendChild(el("small", "", split(r)));
       // yellow is the predictions share of his points, grey the market share
       var bar = el("span", "ov-bar");
@@ -119,15 +153,15 @@
       var me = s.data && s.data.session && s.data.session.user.id;
       if (!me) { host.textContent = "Sign in on the Account page to see the standings."; return; }
       // helmets are decoration: the table still shows with the default ones if they cannot be read
-      var looks = Promise.resolve(client.from("player_xp").select("user_id, avatar"))
+      var looks = Promise.resolve(client.from("player_xp").select("user_id, avatar, xp"))
         .then(function (x) { return x.data || []; }, function () { return []; });
       return Promise.all([standings(client, 2027), looks]).then(function (all) {
-        var res = all[0], avatars = {};
-        all[1].forEach(function (p) { avatars[p.user_id] = p.avatar; });
+        var res = all[0], avatars = {}, xp = {};
+        all[1].forEach(function (p) { avatars[p.user_id] = p.avatar; xp[p.user_id] = p.xp; });
         host.textContent = "";
         if (res.error) { host.textContent = "The Championship is not available right now. Please reload the page."; return; }
         if (!res.data.length) { host.textContent = "No players yet."; return; }
-        render(res.data, me, avatars);
+        render(res.data, me, avatars, xp);
         if (res.data.some(function (r) { return r.provisional; })) {
           host.appendChild(el("p", "placeholder", "* A Market weekend is still provisional."));
         }

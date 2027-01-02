@@ -251,6 +251,15 @@
     if (P) { av.innerHTML = P.avatarSvg(extra && extra.avatar ? extra.avatar : null, 52, row.id); }
     btn.appendChild(av);
 
+    function showHelmet() {
+      window.LO_SHOWCASE.open({ userId: row.id, name: row.name, avatar: extra && extra.avatar, xp: extra && extra.xp,
+        facts: [["Position", "P" + row.rank], ["Points", row.points]] });
+    }
+    if (window.LO_SHOWCASE) {
+      av.classList.add("sh-av");
+      av.addEventListener("click", function (e) { e.stopPropagation(); showHelmet(); });
+    }
+
     var name = el("span", "name");
     var top = el("span", "name-top");
     if (P && extra && typeof extra.xp === "number") {
@@ -312,6 +321,12 @@
     var scoreLink = el("a", "sc-link", "See how these points were scored");
     scoreLink.href = "scorecard.html?player=" + encodeURIComponent(row.id);
     detail.appendChild(scoreLink);
+    if (window.LO_SHOWCASE) {
+      var view = el("button", "sh-view", "View helmet in 3D");
+      view.type = "button";
+      view.addEventListener("click", showHelmet);
+      detail.appendChild(view);
+    }
     li.appendChild(detail);
 
     btn.addEventListener("click", function () {

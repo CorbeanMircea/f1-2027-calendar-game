@@ -100,6 +100,7 @@ function create(box, onStatus) {
 
   function paintStickers() {
     const a = avatar, base = P.BASES[a.base || 0].hex, mine = ++ticket;
+    let painted = Promise.resolve();
     const rear = a.place === 1, design = a.design || 0;
     uniforms.uRear.value = rear ? 1 : 0;
 
@@ -109,7 +110,11 @@ function create(box, onStatus) {
       uniforms.uSize.value = rear ? 0.9 : 0.84;
       const art = window.LO_NUMBERS.art(design, a.number, P.numberColours(a));
       const img = new Image();
+      let done;
+      painted = new Promise((resolve) => { done = resolve; });
+      img.onerror = () => done();
       img.onload = () => {
+        done();
         if (mine !== ticket) return;                      // a newer choice arrived first
         clear();
         const k = 512 / 236;
@@ -145,6 +150,7 @@ function create(box, onStatus) {
       d.fillStyle = P.decalColour(a); d.fill(shape, "evenodd");
     }
     dt.needsUpdate = true;
+    return painted;
   }
 
   function shade(hex, k) {
@@ -183,9 +189,10 @@ function create(box, onStatus) {
 
     stripUniforms.uStripOn.value = avatar.strip ? 1 : 0;
     if (avatar.strip) stripUniforms.uStrip.value.set(P.STRIPS[avatar.strip].hex);
-    paintStickers();
+    const painted = paintStickers();
     paintPattern();
     draw();
+    return painted;
   }
 
   // distance of each visor vertex below the visor's top edge, for the strip
@@ -260,7 +267,8 @@ function create(box, onStatus) {
 
   if (document.fonts) document.fonts.load("800 20px 'Barlow Condensed'", "0123456789").finally(apply);
   return {
-    set(a) { avatar = Object.assign({}, a); apply(); },
+    set(a) { avatar = Object.assign({}, a); return Promise.resolve(apply()).then(draw); },
+    snapshot() { draw(); return renderer.domElement.toDataURL(); },
     setMatte(on) { matte = !!on; apply(); },
     look
   };

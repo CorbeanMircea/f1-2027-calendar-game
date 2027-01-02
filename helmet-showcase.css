@@ -1,0 +1,29 @@
+/* Player showcase window and 3D podium helmets */
+.sh-open { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.sh-open:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.sh-name { align-self: flex-start; }
+.sh-podium { width: 100%; display: flex; justify-content: center; }
+.sh-still { display: block; width: 100%; max-width: 170px; aspect-ratio: 1; }
+.ov-p1 .sh-still { max-width: 220px; }
+.ov-row, .sh-av { cursor: pointer; }
+.sh-offscreen { position: fixed; left: -1000px; top: 0; width: 300px; height: 300px; pointer-events: none; }
+.sh-view { display: block; margin-top: 10px; padding: 8px 14px; background: transparent; border: 1px solid var(--hair-strong); color: var(--text); cursor: pointer; }
+.sh-dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px; background: #16181c; color: var(--text); border: 1px solid var(--hair-strong); border-top: 4px solid var(--yellow); overflow: auto; }
+.sh-dialog::backdrop { background: rgba(0, 0, 0, 0.78); }
+.sh-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sh-head h2 { margin: 0; font-family: var(--font-display); font-size: 2rem; line-height: 1; overflow-wrap: anywhere; }
+.sh-rank { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; color: var(--muted); }
+.sh-close, .sh-views button { padding: 8px 12px; background: transparent; border: 1px solid var(--hair-strong); color: var(--text); cursor: pointer; }
+.sh-stage { position: relative; height: min(380px, 48dvh); border: 1px solid var(--hair); }
+.sh-box, .sh-flat { position: absolute; inset: 0; }
+.sh-box { visibility: hidden; touch-action: none; }
+.sh-box canvas { display: block; }
+.sh-flat { display: flex; align-items: center; justify-content: center; }
+.sh-stage.is-3d .sh-box { visibility: visible; }
+.sh-stage.is-3d .sh-flat { display: none; }
+.sh-views { display: flex; gap: 6px; margin-top: 8px; }
+.sh-views button { flex: 1; padding: 8px 0; }
+.sh-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 12px 0 0; }
+.sh-facts div { padding: 8px; background: #1d2026; text-align: center; }
+.sh-facts dt { color: var(--muted); font-size: 0.75rem; }
+.sh-facts dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; }
